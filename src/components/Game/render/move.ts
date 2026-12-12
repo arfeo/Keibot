@@ -101,4 +101,5 @@ function renderPossibleMoves(this: Game, moves: number[][] | undefined): void {
 export {
   renderMove,
   renderPossibleMoves,
+  renderShield,
 };

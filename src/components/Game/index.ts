@@ -8,7 +8,15 @@ import {
   STORAGE_NAME,
 } from '../../constants/game';
 
-import { renderGameWindow } from './render';
+import {
+  renderGameWindow,
+  sizeCanvases,
+  renderGrid,
+  renderMap,
+  renderPanel,
+  renderShield,
+  renderPossibleMoves,
+} from './render';
 import { animateCursor, animateTimers } from './animations';
 import { onBoardClick, onButtonClick } from './events';
 import { aiMove } from './ai';
@@ -35,6 +43,7 @@ class Game extends PageComponent {
   public isShowMovesOn!: boolean;
   public timer!: number;
   public isMoving!: boolean;
+  public resizeTimeout: number | null = null;
 
   public images!: {
     statueRed: ImageProps;
@@ -139,6 +148,11 @@ class Game extends PageComponent {
         type: 'click',
         listener: onButtonClick.bind(this, Menu.bind(null)),
       },
+      {
+        target: window,
+        type: 'resize',
+        listener: handleResize.bind(this),
+      },
     ];
 
     this.isComputerOn = storageIsComputerOn ?? true;
@@ -174,6 +188,40 @@ class Game extends PageComponent {
   public render(): HTMLElement {
     return renderGameWindow.call(this);
   }
+
+  public beforeUnmount(): void {
+    if (this.resizeTimeout !== null) {
+      clearTimeout(this.resizeTimeout);
+      this.resizeTimeout = null;
+    }
+  }
+}
+
+function redrawBoard(this: Game): void {
+  sizeCanvases.call(this);
+  renderGrid.call(this);
+  renderMap.call(this);
+  renderPanel.call(this);
+
+  if (this.lockedCell.length > 0) {
+    renderShield.call(this);
+  }
+
+  if (this.cursor.length > 0 && this.isShowMovesOn) {
+    renderPossibleMoves.call(this, this.engine.getPossibleMoves(this.cursor[1], this.cursor[0]));
+  }
+}
+
+function handleResize(this: Game): void {
+  if (this.resizeTimeout !== null) {
+    clearTimeout(this.resizeTimeout);
+  }
+
+  this.resizeTimeout = window.setTimeout((): void => {
+    this.resizeTimeout = null;
+    this.cellSize = getCellSize(CELL_SIZE_VMIN);
+    redrawBoard.call(this);
+  }, 150);
 }
 
 export { Game };
