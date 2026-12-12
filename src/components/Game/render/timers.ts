@@ -23,8 +23,6 @@ function renderTimers(this: Game): void {
   };
 
   if (this.players.blue.timer === 0) {
-    this.isGameOver = true;
-
     clearTimersRect();
     renderGameOver.call(this, 1);
 
@@ -59,8 +57,6 @@ function renderTimers(this: Game): void {
   // Red timer
   if (!this.isComputerOn) {
     if (this.players.red.timer === 0) {
-      this.isGameOver = true;
-
       clearTimersRect();
       renderGameOver.call(this, 2);
 

@@ -5,7 +5,6 @@ import { renderMapItem } from './map';
 import { renderGameOver } from './gameOver';
 import { renderPanel } from './panel';
 import { animateItemFade } from '../animations';
-import { applyMove } from '../actions';
 import { clearCanvas } from '../helpers';
 
 import type { Game } from '../index';
@@ -24,14 +23,10 @@ async function renderMove(this: Game, itemX: number, itemY: number, cellX: numbe
 
   await animateItemFade.call(this, itemX, itemY, 'out');
 
-  const moveResult = applyMove({
-    boardMap: this.boardMap,
-    lockedCell: this.lockedCell,
-    players: this.players,
-    idleMovesCounter: this.idleMovesCounter,
-    isGameOver: this.isGameOver,
-    difficultyLevel: this.difficultyLevel,
-  }, itemX, itemY, cellX, cellY, this.difficultyLevel);
+  // Capture the previously locked cell before the move updates the engine state
+  const previousLockedCell: number[] = this.lockedCell;
+
+  const moveResult = this.engine.makeMove(itemX, itemY, cellX, cellY);
 
   if (!moveResult) {
     this.isMoving = false;
@@ -39,21 +34,14 @@ async function renderMove(this: Game, itemX: number, itemY: number, cellX: numbe
     return;
   }
 
-  const [beadsCoordinates, gameState] = moveResult;
-
-  this.boardMap = gameState.boardMap;
-  this.players = gameState.players;
-  this.idleMovesCounter = gameState.idleMovesCounter;
-  this.isGameOver = gameState.isGameOver;
+  const [beadsCoordinates] = moveResult;
 
   await animateItemFade.call(this, cellX, cellY, 'in');
 
   // Redraw previously locked statue, removing the shield icon from it
-  if (this.lockedCell.length > 0) {
-    renderMapItem.call(this, this.lockedCell[1], this.lockedCell[0]);
+  if (previousLockedCell.length > 0) {
+    renderMapItem.call(this, previousLockedCell[1], previousLockedCell[0]);
   }
-
-  this.lockedCell = gameState.lockedCell;
 
   // Since we move a statue, it should be locked without any doubt
   renderShield.call(this);

@@ -4,7 +4,6 @@ import { Menu } from '../Menu';
 import {
   CELL_SIZE_VMIN,
   DEFAULT_BOARD_SIZE,
-  BEADS_COUNT,
   DIFFICULTY_EASY,
   STORAGE_NAME,
 } from '../../constants/game';
@@ -17,10 +16,12 @@ import { getCellSize } from '../../core/utils/game';
 
 import { getStorageData } from '../../core/utils/storage';
 
+import { GameEngine } from './engine';
 import { CellType, Players } from './types';
 import { ImageProps } from '../../core/components/types';
 
 class Game extends PageComponent {
+  public engine!: GameEngine;
   public cellSize!: number;
   public boardSize!: number;
   public boardCanvas!: HTMLCanvasElement;
@@ -29,16 +30,10 @@ class Game extends PageComponent {
   public panelCanvas!: HTMLCanvasElement;
   public newGameButton!: HTMLButtonElement;
   public backToMenuButton!: HTMLButtonElement;
-  public boardMap!: CellType[][];
   public cursor!: number[];
-  public players!: Players;
-  public lockedCell!: number[];
-  public difficultyLevel!: number;
-  public idleMovesCounter!: number;
   public isComputerOn!: boolean;
   public isShowMovesOn!: boolean;
   public timer!: number;
-  public isGameOver!: boolean;
   public isMoving!: boolean;
 
   public images!: {
@@ -51,6 +46,31 @@ class Game extends PageComponent {
     cursor: number | null;
     timers: number | null;
   };
+
+  // Game state is owned by the engine; the UI layer only reads it through these.
+  public get boardMap(): CellType[][] {
+    return this.engine.getState().boardMap;
+  }
+
+  public get players(): Players {
+    return this.engine.getState().players;
+  }
+
+  public get lockedCell(): number[] {
+    return this.engine.getState().lockedCell;
+  }
+
+  public get difficultyLevel(): number {
+    return this.engine.getState().difficultyLevel;
+  }
+
+  public get idleMovesCounter(): number {
+    return this.engine.getState().idleMovesCounter;
+  }
+
+  public get isGameOver(): boolean {
+    return this.engine.getState().isGameOver;
+  }
 
   public init(): void {
     const [
@@ -101,22 +121,6 @@ class Game extends PageComponent {
       },
     };
 
-    this.boardMap = [...new Array(this.boardSize)].map((itemY: CellType[], index: number): CellType[] => {
-      const itemX: CellType[] = new Array(this.boardSize).fill(CellType.Empty);
-
-      // Always place initially four red statues in the top left corner of the game board
-      if (index === 0 || index === 1) {
-        itemX[0] = itemX[1] = CellType.RedStatue;
-      }
-
-      // Always place initially four blue statues in the bottom right corner of the game board
-      if (index === this.boardSize - 2 || index === this.boardSize - 1) {
-        itemX[this.boardSize - 2] = itemX[this.boardSize - 1] = CellType.BlueStatue;
-      }
-
-      return itemX;
-    });
-
     this.cursor = [];
 
     this.eventHandlers = [
@@ -137,34 +141,17 @@ class Game extends PageComponent {
       },
     ];
 
-    this.lockedCell = [];
-    this.difficultyLevel = storageDifficultyLevel ?? DIFFICULTY_EASY;
-    this.idleMovesCounter = 0;
-
     this.isComputerOn = storageIsComputerOn ?? true;
     this.isShowMovesOn = storageIsShowMovesOn ?? true;
     this.timer = (storageTimer ?? 0) * 60;
-    this.isGameOver = false;
     this.isMoving = false;
 
-    this.players = {
-      red: {
-        captured: 0,
-        beads: BEADS_COUNT,
-        active: storageFirstMove === 1,
-        move: 0,
-        lockedStatue: [],
-        timer: this.timer,
-      },
-      blue: {
-        captured: 0,
-        beads: BEADS_COUNT,
-        active: storageFirstMove === 2 || storageFirstMove === undefined,
-        move: 0,
-        lockedStatue: [],
-        timer: this.timer,
-      },
-    };
+    this.engine = new GameEngine({
+      boardSize: this.boardSize,
+      difficultyLevel: storageDifficultyLevel ?? DIFFICULTY_EASY,
+      firstMove: storageFirstMove === 1 ? 'red' : 'blue',
+      timer: this.timer,
+    });
 
     this.animations = {
       cursor: null,

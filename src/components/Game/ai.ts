@@ -27,20 +27,12 @@ interface MiniMaxNode {
 function aiMove(this: Game): Promise<void> {
   return new Promise((resolve): void => {
     window.setTimeout((): void => {
-      const { boardMap, lockedCell, players, idleMovesCounter, isGameOver, difficultyLevel } = this;
       const difficultyLevelObject: DifficultyLevel | undefined = DIFFICULTY_LEVELS.find(
-        (level: DifficultyLevel): boolean => level.id === difficultyLevel,
+        (level: DifficultyLevel): boolean => level.id === this.difficultyLevel,
       );
 
       const decisionTree: MiniMaxNode = aiBuildDecisionTree({
-        gameState: {
-          boardMap,
-          lockedCell,
-          players,
-          idleMovesCounter,
-          isGameOver,
-          difficultyLevel,
-        },
+        gameState: this.engine.getState(),
       }, difficultyLevelObject?.depth ?? DIFFICULTY_EASY);
 
       aiMiniMax(decisionTree);

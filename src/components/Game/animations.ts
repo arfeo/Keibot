@@ -132,11 +132,11 @@ function animateTimers(this: Game): void {
       start = time;
 
       if (this.players.blue.active) {
-        this.players.blue.timer -= 1;
+        this.engine.decrementTimer('blue');
       }
 
       if (this.players.red.active && !this.isComputerOn) {
-        this.players.red.timer -= 1;
+        this.engine.decrementTimer('red');
       }
 
       renderTimers.call(this);

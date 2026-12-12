@@ -4,7 +4,6 @@ import type { Menu } from '../Menu';
 import { CellType } from './types';
 
 import { renderMove, renderPossibleMoves } from './render';
-import { checkMoveToCell, checkPossibleMoves } from './actions';
 import { aiMove } from './ai';
 import { clearCanvas } from './helpers';
 
@@ -32,25 +31,11 @@ function onBoardClick(this: Game, event: Event): void {
       : [y, x];
 
     if (this.cursor.length > 0 && this.isShowMovesOn) {
-      renderPossibleMoves.call(this, checkPossibleMoves({
-        boardMap: this.boardMap,
-        lockedCell: this.lockedCell,
-        players: this.players,
-        idleMovesCounter: this.idleMovesCounter,
-        isGameOver: this.isGameOver,
-        difficultyLevel: this.difficultyLevel,
-      }, x, y));
+      renderPossibleMoves.call(this, this.engine.getPossibleMoves(x, y));
     }
   } else {
     if (this.cursor.length > 0) {
-      const checkMove: boolean = checkMoveToCell({
-        boardMap: this.boardMap,
-        lockedCell: this.lockedCell,
-        players: this.players,
-        idleMovesCounter: this.idleMovesCounter,
-        isGameOver: this.isGameOver,
-        difficultyLevel: this.difficultyLevel,
-      }, this.cursor[1], this.cursor[0], x, y);
+      const checkMove: boolean = this.engine.canMoveTo(this.cursor[1], this.cursor[0], x, y);
 
       if (checkMove) {
         renderMove.call(this, this.cursor[1], this.cursor[0], x, y).then(async (): Promise<void> => {

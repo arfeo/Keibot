@@ -5,7 +5,9 @@
   "main": "index.js",
   "scripts": {
     "start": "gulp",
-    "build": "gulp build"
+    "build": "gulp build",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "keywords": [],
   "author": "Arfeo.net",
@@ -28,6 +30,8 @@
     "tsify": "^5.0.4",
     "typescript": "~5.9.3",
     "vinyl-buffer": "^1.0.1",
-    "vinyl-source-stream": "^2.0.0"
+    "vinyl-source-stream": "^2.0.0",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
 }
