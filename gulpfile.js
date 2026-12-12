@@ -1,18 +1,19 @@
 /* eslint-disable */
+const fs = require('node:fs');
 const gulp = require('gulp');
-const del = require('del');
 const buffer = require('vinyl-buffer');
 const source = require('vinyl-source-stream');
 const browserify = require('browserify');
 const tsify = require('tsify');
-const eslint = require('gulp-eslint');
-const sass = require('gulp-sass');
+const { ESLint } = require('eslint');
+const sass = require('gulp-sass')(require('sass'));
 const concat = require('gulp-concat');
-const uglify = require('gulp-uglify');
+const terser = require('gulp-terser');
 const browserSync = require('browser-sync').create();
 
-function clean() {
-  return del(['dist']);
+function clean(done) {
+  fs.rmSync('dist', { recursive: true, force: true });
+  done();
 }
 
 function build(done) {
@@ -56,7 +57,7 @@ function watchers() {
 
 function scss() {
   return gulp.src('./src/**/*.scss')
-    .pipe(sass({ outputStyle: 'compressed' }).on('error', sass.logError))
+    .pipe(sass({ outputStyle: 'compressed', quietDeps: true }).on('error', sass.logError))
     .pipe(concat('app.css'))
     .pipe(gulp.dest('./dist'));
 }
@@ -66,11 +67,21 @@ function assets() {
     .pipe(gulp.dest('./dist/static'));
 }
 
-function linter() {
-  return gulp.src('./src/**/*.ts')
-    .pipe(eslint())
-    .pipe(eslint.format())
-    .pipe(eslint.failAfterError());
+async function linter() {
+  const eslint = new ESLint();
+  const results = await eslint.lintFiles(['src/**/*.ts']);
+  const formatter = await eslint.loadFormatter('stylish');
+  const output = formatter.format(results);
+
+  if (output) {
+    console.log(output);
+  }
+
+  const errorCount = results.reduce((sum, result) => sum + result.errorCount, 0);
+
+  if (errorCount > 0) {
+    throw new Error(`ESLint found ${errorCount} error(s)`);
+  }
 }
 
 function ts() {
@@ -81,7 +92,7 @@ function ts() {
     })
     .pipe(source('app.js'))
     .pipe(buffer())
-    .pipe(uglify())
+    .pipe(terser())
     .pipe(gulp.dest('./dist'));
 }
 

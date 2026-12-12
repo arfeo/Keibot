@@ -2,7 +2,7 @@ import { BaseComponent } from '../BaseComponent';
 
 const DEFAULT_LOOP_TIMEOUT = 4;
 
-export abstract class PageComponent<TState = {}> extends BaseComponent {
+export abstract class PageComponent<TState = object> extends BaseComponent {
   private loopRequestId: number;
   public appRoot: HTMLElement;
   public state: TState;

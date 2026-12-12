@@ -46,7 +46,7 @@ class Game extends PageComponent {
     statueRed: ImageProps;
     statueBlue: ImageProps;
     shield: ImageProps;
-  }
+  };
 
   public animations: {
     cursor: number;

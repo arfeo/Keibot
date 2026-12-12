@@ -16,7 +16,7 @@ function renderTimers(): void {
       0,
       0,
       this.cellSize * 4,
-      this.cellSize * 2 - this.cellSize / 2
+      this.cellSize * 2 - this.cellSize / 2,
     );
   };
 
