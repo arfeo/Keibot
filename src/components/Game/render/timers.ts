@@ -1,5 +1,4 @@
 import { drawCircle, drawSector, getContext2d } from '../../../core/utils/drawing';
-import { renderGameOver } from './gameOver';
 
 import type { Game } from '../index';
 
@@ -21,13 +20,6 @@ function renderTimers(this: Game): void {
       this.cellSize * 2 - this.cellSize / 2,
     );
   };
-
-  if (this.players.blue.timer === 0) {
-    clearTimersRect();
-    renderGameOver.call(this, 1);
-
-    return;
-  }
 
   clearTimersRect();
 
@@ -56,13 +48,6 @@ function renderTimers(this: Game): void {
 
   // Red timer
   if (!this.isComputerOn) {
-    if (this.players.red.timer === 0) {
-      clearTimersRect();
-      renderGameOver.call(this, 2);
-
-      return;
-    }
-
     drawCircle(
       ctx,
       this.cellSize * 3,

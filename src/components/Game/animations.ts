@@ -3,7 +3,7 @@ import { FADE_OUT_ANIMATION_SPEED } from '../../constants/game';
 import { CellType } from './types';
 
 import { drawRectangle, getContext2d } from '../../core/utils/drawing';
-import { renderTimers } from './render';
+import { renderGameOver, renderTimers } from './render';
 import { clearCanvas } from './helpers';
 
 import type { Game } from './index';
@@ -139,15 +139,20 @@ function animateTimers(this: Game): void {
         this.engine.decrementTimer('red');
       }
 
-      renderTimers.call(this);
-
       if (this.players.blue.timer === 0 || this.players.red.timer === 0) {
+        // A player ran out of time, so the opponent wins
+        const winner: CellType = this.players.blue.timer === 0 ? CellType.RedStatue : CellType.BlueStatue;
+
+        renderGameOver.call(this, winner);
+
         if (this.animations.timers !== null) {
           cancelAnimationFrame(this.animations.timers);
         }
 
         return;
       }
+
+      renderTimers.call(this);
     }
 
     this.animations.timers = requestAnimationFrame(animate);
