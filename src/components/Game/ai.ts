@@ -23,6 +23,11 @@ interface CandidateMove extends AiMove {
   isCapture: boolean;
 }
 
+interface EvaluatedMove {
+  candidate: CandidateMove;
+  value: number;
+}
+
 function aiMove(this: Game): Promise<void> {
   return new Promise((resolve): void => {
     window.setTimeout((): void => {
@@ -31,7 +36,8 @@ function aiMove(this: Game): Promise<void> {
       );
 
       const depth: number = difficultyLevelObject?.depth ?? DIFFICULTY_EASY;
-      const bestMove: AiMove | null = findBestMove(this.engine.getState(), depth);
+      const topK: number = difficultyLevelObject?.topK ?? 1;
+      const bestMove: AiMove | null = findBestMove(this.engine.getState(), depth, topK);
 
       if (!bestMove) {
         resolve();
@@ -139,10 +145,10 @@ function aiAlphaBeta(
 }
 
 // Finds the best move for red (the computer). Each root move is searched with a full
-// window so that all equally good moves are detected exactly. Among the best moves,
-// ties are broken by the resulting position evaluation, and the final choice is
-// random for variety.
-export function findBestMove(gameState: GameState, depth: number): AiMove | null {
+// window so that values are exact. The top `topK` moves by value are collected (ties
+// at the threshold included) and one is chosen at random. A topK greater than 1 makes
+// the computer sometimes pick a suboptimal move, weakening its play on easier levels.
+export function findBestMove(gameState: GameState, depth: number, topK = 1): AiMove | null {
   const moves: CandidateMove[] = aiGenerateMoves(gameState, CellType.RedStatue);
 
   if (moves.length === 0) {
@@ -150,8 +156,7 @@ export function findBestMove(gameState: GameState, depth: number): AiMove | null
   }
 
   const nextItemType: CellType = getEnemyType(CellType.RedStatue);
-  let bestValue: number = Number.NEGATIVE_INFINITY;
-  const bestMoves: Array<{ candidate: CandidateMove; newState: GameState }> = [];
+  const evaluatedMoves: EvaluatedMove[] = [];
 
   for (const candidate of moves) {
     const newState: GameState | null = aiApplyMove(gameState, candidate);
@@ -168,35 +173,20 @@ export function findBestMove(gameState: GameState, depth: number): AiMove | null
       Number.POSITIVE_INFINITY,
     );
 
-    if (value > bestValue) {
-      bestValue = value;
-      bestMoves.length = 0;
-      bestMoves.push({ candidate, newState });
-    } else if (value === bestValue) {
-      bestMoves.push({ candidate, newState });
-    }
+    evaluatedMoves.push({ candidate, value });
   }
 
-  if (bestMoves.length === 0) {
+  if (evaluatedMoves.length === 0) {
     return null;
   }
 
-  let bestEvaluation: number = Number.NEGATIVE_INFINITY;
-  const bestEvaluated: CandidateMove[] = [];
+  evaluatedMoves.sort((a, b) => b.value - a.value);
 
-  for (const { candidate, newState } of bestMoves) {
-    const evaluation: number = aiEvaluateGameState(newState, CellType.RedStatue);
+  const effectiveTopK: number = Math.max(1, topK);
+  const threshold: number = evaluatedMoves[Math.min(effectiveTopK, evaluatedMoves.length) - 1].value;
+  const topMoves: EvaluatedMove[] = evaluatedMoves.filter((entry: EvaluatedMove) => entry.value >= threshold);
 
-    if (evaluation > bestEvaluation) {
-      bestEvaluation = evaluation;
-      bestEvaluated.length = 0;
-      bestEvaluated.push(candidate);
-    } else if (evaluation === bestEvaluation) {
-      bestEvaluated.push(candidate);
-    }
-  }
-
-  return bestEvaluated[getRandomNum(0, bestEvaluated.length - 1)];
+  return topMoves[getRandomNum(0, topMoves.length - 1)].candidate;
 }
 
 function aiEvaluateGameState(gameState: GameState, itemType: CellType): number {

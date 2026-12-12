@@ -11,16 +11,19 @@ export const DIFFICULTY_LEVELS: DifficultyLevel[] = [
     id: DIFFICULTY_EASY,
     name: 'Easy',
     depth: 1,
+    topK: 4,
   },
   {
     id: DIFFICULTY_NORMAL,
     name: 'Normal',
     depth: 1,
+    topK: 1,
   },
   {
     id: DIFFICULTY_HARD,
     name: 'Hard',
     depth: 3,
+    topK: 1,
   },
 ];
 

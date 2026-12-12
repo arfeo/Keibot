@@ -48,6 +48,28 @@ describe('findBestMove', () => {
     expect(possibleMoves).toContainEqual(bestMove!.move);
   });
 
+  it('returns a legal move when topK exceeds the number of available moves', () => {
+    const board = parseBoard([
+      '........',
+      '........',
+      '........',
+      '...R....',
+      '........',
+      '........',
+      '......B.',
+      '........',
+    ]);
+
+    const state = makeGameState(board, { red: { active: true } });
+    const bestMove = findBestMove(state, 1, 100);
+
+    expect(bestMove).not.toBeNull();
+
+    const possibleMoves = checkPossibleMoves(state, bestMove!.statue[1], bestMove!.statue[0]);
+
+    expect(possibleMoves).toContainEqual(bestMove!.move);
+  });
+
   it('returns null when the player has no statues', () => {
     const board = parseBoard([
       '........',

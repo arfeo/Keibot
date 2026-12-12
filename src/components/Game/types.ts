@@ -42,4 +42,8 @@ export interface DifficultyLevel {
   id: number;
   name: string;
   depth: number;
+  // How many of the best-valued moves the AI picks from at random.
+  // 1 means the AI always plays a best move; a larger value makes it
+  // sometimes choose a suboptimal move, weakening its play.
+  topK: number;
 }
