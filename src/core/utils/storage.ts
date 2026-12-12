@@ -8,7 +8,8 @@ function getStorageData(
   onError?: ErrorHandlerFunc,
 ): any[] | any | undefined {
   try {
-    const data: any = JSON.parse(window.localStorage.getItem(storageName));
+    const stored: string | null = window.localStorage.getItem(storageName);
+    const data: any = stored === null ? null : JSON.parse(stored);
 
     if (keys === undefined) {
       return data || {};

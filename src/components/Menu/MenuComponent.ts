@@ -28,24 +28,24 @@ export interface MenuItemAction {
 }
 
 export abstract class MenuComponent extends PageComponent {
-  public items: MenuItem[];
-  public isClosable: boolean;
+  public items!: MenuItem[];
+  public isClosable!: boolean;
   public onClose?(): void;
 
   private static processElementProps(
-    element: Partial<HTMLInputElement>,
+    element: HTMLElement,
     menuItem: { [key: string]: any },
     props: string[],
-  ): Partial<HTMLInputElement> {
-    const elementCopy: Partial<HTMLInputElement> & { [key: string]: any } = element;
+  ): HTMLElement {
+    const target: HTMLElement & Record<string, any> = element as HTMLElement & Record<string, any>;
 
     for (const prop of props) {
       if (menuItem[prop]) {
-        elementCopy[prop] = menuItem[prop];
+        target[prop] = menuItem[prop];
       }
     }
 
-    return elementCopy;
+    return target;
   }
 
   protected async beforeMount(...args: any[]): Promise<void> {
@@ -78,8 +78,10 @@ export abstract class MenuComponent extends PageComponent {
         {
           target: window,
           type: 'keydown',
-          listener: (e: KeyboardEvent) => {
-            typeof this.onClose === 'function' && e && e.key === 'Escape' && this.onClose();
+          listener: (e: Event): void => {
+            const { key } = e as KeyboardEvent;
+
+            typeof this.onClose === 'function' && key === 'Escape' && this.onClose();
           },
         },
       );
@@ -87,10 +89,10 @@ export abstract class MenuComponent extends PageComponent {
 
     menuContainer.className = 'menu-container';
 
-    Array.isArray(this.items) && this.items.map((item: MenuItem) => {
+    Array.isArray(this.items) && this.items.forEach((item: MenuItem) => {
       const menuItem: HTMLElement = document.createElement('div');
-      let menuElement: Partial<HTMLInputElement>;
-      let elementLabel: HTMLLabelElement;
+      let menuElement: HTMLElement | undefined;
+      let elementLabel: HTMLLabelElement | undefined;
 
       menuItem.className = 'menu-item';
 
@@ -119,23 +121,24 @@ export abstract class MenuComponent extends PageComponent {
           menuElement = MenuComponent.processElementProps(menuElement, item, ['type', 'name', 'checked']);
 
           elementLabel = document.createElement('label');
-          elementLabel.htmlFor = item.id;
+          elementLabel.htmlFor = item.id || '';
           elementLabel.innerHTML = item.label || '';
           break;
         }
         case 'select': {
-          menuElement = document.createElement('select');
+          const selectElement: HTMLSelectElement = document.createElement('select');
 
-          for (const opt of item.options) {
+          for (const opt of item.options ?? []) {
             const option: HTMLOptionElement = document.createElement('option');
 
             option.value = opt.value;
             option.text = opt.text;
             option.selected = opt.selected || false;
 
-            menuElement = MenuComponent.processElementProps(menuElement, item, ['label']);
-            menuElement.appendChild(option);
+            selectElement.appendChild(option);
           }
+
+          menuElement = MenuComponent.processElementProps(selectElement, item, ['label']);
           break;
         }
         case 'html': {
@@ -147,9 +150,13 @@ export abstract class MenuComponent extends PageComponent {
         default: break;
       }
 
+      if (!menuElement) {
+        return;
+      }
+
       menuElement = MenuComponent.processElementProps(menuElement, item, ['id', 'className']);
 
-      menuItem.appendChild(menuElement as Node);
+      menuItem.appendChild(menuElement);
 
       if (elementLabel) {
         menuItem.appendChild(elementLabel);

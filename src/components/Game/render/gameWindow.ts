@@ -2,7 +2,9 @@ import { renderGrid } from './grid';
 import { renderMap } from './map';
 import { renderPanel } from './panel';
 
-function renderGameWindow(): HTMLElement {
+import type { Game } from '../index';
+
+function renderGameWindow(this: Game): HTMLElement {
   const gameWindow: HTMLElement = document.createElement('div');
   const boardGrid: HTMLElement = document.createElement('div');
   const boardPanel: HTMLElement = document.createElement('div');

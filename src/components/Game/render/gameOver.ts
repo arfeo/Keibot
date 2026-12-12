@@ -1,6 +1,8 @@
 import { renderPanel } from './panel';
 
-function renderGameOver(lastItemType: number): void {
+import type { Game } from '../index';
+
+function renderGameOver(this: Game, lastItemType: number): void {
   this.players = {
     red: {
       ...this.players.red,

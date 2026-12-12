@@ -1,67 +1,55 @@
-import { MAP_ITEM_TYPES, IDLE_MOVES_LIMIT, DIFFICULTY_EASY, DIFFICULTY_HARD } from '../../constants/game';
+import {
+  CellType,
+  GameState,
+  Players,
+  ApplyMoveResult,
+  PlayerColor,
+} from './types';
+
+import {
+  IDLE_MOVES_LIMIT,
+  DIFFICULTY_EASY,
+  DIFFICULTY_HARD,
+  KNIGHT_MOVES,
+  BEAD_OFFSETS,
+} from '../../constants/game';
 
 import { getEnemyType, getPlayerTypeName } from './helpers';
 import { changeMapValue, getMapItemsByType } from '../../core/utils/game';
 
-import { GameState, Players, ApplyMoveResult } from './types';
-
-interface Cell {
-  cellX: number;
-  cellY: number;
-}
-
-type CellWithBead = Cell & {
-  targetX: number;
-  targetY: number;
-}
-
 function checkPossibleMoves(gameState: GameState, x: number, y: number): number[][] | undefined {
   const { boardMap, lockedCell } = gameState;
-  const itemType: number = boardMap[y] ? boardMap[y][x] : 0;
-  const playerTypeName: string = getPlayerTypeName(itemType);
+  const itemType: CellType = boardMap[y] ? boardMap[y][x] : CellType.Empty;
+  const playerTypeName: PlayerColor = getPlayerTypeName(itemType);
   const { lockedStatue } = gameState.players[playerTypeName];
-  const isStatueLocked: boolean = lockedStatue && (lockedStatue[0] === y && lockedStatue[1] === x);
+  const isStatueLocked: boolean = lockedStatue.length > 0 && lockedStatue[0] === y && lockedStatue[1] === x;
 
-  if ((itemType !== MAP_ITEM_TYPES.red.statue && itemType !== MAP_ITEM_TYPES.blue.statue) || isStatueLocked) {
+  if ((itemType !== CellType.RedStatue && itemType !== CellType.BlueStatue) || isStatueLocked) {
     return;
   }
 
-  const enemyType: number = getEnemyType(itemType);
+  const enemyType: CellType = getEnemyType(itemType);
   const moves: number[][] = [];
 
-  // If the target cell is empty, return true;
+  // If the target cell is empty, the move is possible;
   // if there's an enemy statue on the target cell -- check whether it is locked or not;
-  // if it's not locked, return true, otherwise return false
+  // if it's not locked, the move is possible, otherwise it's not
   const checkCell = (targetX: number, targetY: number): boolean => {
     if (boardMap[targetY][targetX] === enemyType) {
       return lockedCell.length > 0 ? lockedCell[1] !== targetX || lockedCell[0] !== targetY : true;
     }
 
-    return boardMap[targetY][targetX] === 0;
+    return boardMap[targetY][targetX] === CellType.Empty;
   };
 
-  const processCells = (cells: Cell[]): void => {
-    if (!cells || !Array.isArray(cells) || cells.length === 0) {
-      return;
+  for (const move of KNIGHT_MOVES) {
+    const targetX = x + move.x;
+    const targetY = y + move.y;
+
+    if (boardMap[targetY] !== undefined && checkCell(targetX, targetY)) {
+      moves.push([targetY, targetX]);
     }
-
-    cells.forEach((cell: Cell) => {
-      if (boardMap[cell.cellY] !== undefined && checkCell(cell.cellX, cell.cellY)) {
-        moves.push([cell.cellY, cell.cellX]);
-      }
-    });
-  };
-
-  processCells([
-    { cellX: x - 1, cellY: y - 2 },
-    { cellX: x + 1, cellY: y - 2 },
-    { cellX: x - 2, cellY: y + 1 },
-    { cellX: x + 2, cellY: y + 1 },
-    { cellX: x - 1, cellY: y + 2 },
-    { cellX: x + 1, cellY: y + 2 },
-    { cellX: x - 2, cellY: y - 1 },
-    { cellX: x + 2, cellY: y - 1 },
-  ]);
+  }
 
   return moves;
 }
@@ -81,20 +69,22 @@ function checkMoveToCell(
 
   const possibleMoves: number[][] | undefined = checkPossibleMoves(gameState, itemX, itemY);
 
-  return Array.isArray(possibleMoves) && possibleMoves.map((move: number[]) => {
-    return JSON.stringify(move);
-  }).indexOf(JSON.stringify([cellY, cellX])) > -1;
+  if (!possibleMoves) {
+    return false;
+  }
+
+  return possibleMoves.some((move: number[]) => move[0] === cellY && move[1] === cellX);
 }
 
-function checkBeadsPlacing(gameState: GameState, x: number, y: number, itemType: number): number[][] {
-  if ((itemType !== MAP_ITEM_TYPES.red.statue && itemType !== MAP_ITEM_TYPES.blue.statue)) {
+function checkBeadsPlacing(gameState: GameState, x: number, y: number, itemType: CellType): number[][] {
+  if (itemType !== CellType.RedStatue && itemType !== CellType.BlueStatue) {
     return [];
   }
 
-  const ownBead: number = itemType === MAP_ITEM_TYPES.red.statue ? MAP_ITEM_TYPES.red.bead : MAP_ITEM_TYPES.blue.bead;
-  const playerTypeName: string = getPlayerTypeName(itemType);
-  const enemyType: number = getEnemyType(itemType);
-  let boardMap: number[][] = [...gameState.boardMap];
+  const ownBead: CellType = itemType === CellType.RedStatue ? CellType.RedBead : CellType.BlueBead;
+  const playerTypeName: PlayerColor = getPlayerTypeName(itemType);
+  const enemyType: CellType = getEnemyType(itemType);
+  let boardMap: CellType[][] = [...gameState.boardMap];
   let playerBeads: number = gameState.players[playerTypeName].beads;
   const beadsCoordinates: number[][] = [];
 
@@ -103,43 +93,31 @@ function checkBeadsPlacing(gameState: GameState, x: number, y: number, itemType:
       return;
     }
 
-    boardMap = changeMapValue(boardMap, x, y, ownBead);
+    boardMap = changeMapValue(boardMap, beadX, beadY, ownBead);
     playerBeads -= 1;
 
     beadsCoordinates.push([beadY, beadX]);
   };
 
-  const processCells = (cells: CellWithBead[]): void => {
-    if (!cells || !Array.isArray(cells) || cells.length === 0) {
-      return;
+  for (const offset of BEAD_OFFSETS) {
+    const cellX = x + offset.x;
+    const cellY = y + offset.y;
+    const targetX = x + offset.x / 2;
+    const targetY = y + offset.y / 2;
+
+    if (boardMap[cellY] === undefined || boardMap[targetY] === undefined) {
+      continue;
     }
 
-    cells.forEach((cell: CellWithBead): void => {
-      if (boardMap[cell.cellY] === undefined) {
-        return;
-      }
-
-      if (boardMap[cell.cellY][cell.cellX] === enemyType && boardMap[cell.targetY][cell.targetX] === 0) {
-        placeBead(cell.targetX, cell.targetY);
-      }
-    });
-  };
-
-  processCells([
-    { cellX: x - 2,   cellY: y - 2,   targetX: x - 1,   targetY: y - 1 },
-    { cellX: x,       cellY: y - 2,   targetX: x,       targetY: y - 1 },
-    { cellX: x + 2,   cellY: y - 2,   targetX: x + 1,   targetY: y - 1 },
-    { cellX: x - 2,   cellY: y,       targetX: x - 1,   targetY: y },
-    { cellX: x + 2,   cellY: y,       targetX: x + 1,   targetY: y },
-    { cellX: x - 2,   cellY: y + 2,   targetX: x - 1,   targetY: y + 1 },
-    { cellX: x,       cellY: y + 2,   targetX: x,       targetY: y + 1 },
-    { cellX: x + 2,   cellY: y + 2,   targetX: x + 1,   targetY: y + 1 },
-  ]);
+    if (boardMap[cellY][cellX] === enemyType && boardMap[targetY][targetX] === CellType.Empty) {
+      placeBead(targetX, targetY);
+    }
+  }
 
   return beadsCoordinates;
 }
 
-function checkThreeInARow(boardMap: number[][]): boolean {
+function checkThreeInARow(boardMap: CellType[][]): boolean {
   if (!boardMap || !Array.isArray(boardMap)) {
     return false;
   }
@@ -148,7 +126,7 @@ function checkThreeInARow(boardMap: number[][]): boolean {
     for (let x = 0; x < boardMap[y].length; x += 1) {
       const item = boardMap[y][x];
 
-      if (item !== MAP_ITEM_TYPES.red.bead && item !== MAP_ITEM_TYPES.blue.bead) {
+      if (item !== CellType.RedBead && item !== CellType.BlueBead) {
         continue;
       }
 
@@ -169,16 +147,15 @@ function checkThreeInARow(boardMap: number[][]): boolean {
   return false;
 }
 
-function checkEnemyHasMoves(gameState: GameState, itemType: number): boolean {
+function checkEnemyHasMoves(gameState: GameState, itemType: CellType): boolean {
   const { boardMap } = gameState;
 
-  if (itemType !== MAP_ITEM_TYPES.red.statue && itemType !== MAP_ITEM_TYPES.blue.statue) {
+  if (itemType !== CellType.RedStatue && itemType !== CellType.BlueStatue) {
     return true;
   }
 
-  const enemyType: number = getEnemyType(itemType);
+  const enemyType: CellType = getEnemyType(itemType);
   const enemyStatues: number[][] = getMapItemsByType(boardMap, enemyType);
-  const moves: number[][] = [];
 
   if (enemyStatues.length === 0) {
     return false;
@@ -187,39 +164,33 @@ function checkEnemyHasMoves(gameState: GameState, itemType: number): boolean {
   for (const statue of enemyStatues) {
     const possibleMoves: number[][] | undefined = checkPossibleMoves(gameState, statue[1], statue[0]);
 
-    if (possibleMoves === undefined || !Array.isArray(possibleMoves) || possibleMoves.length === 0) {
-      continue;
+    if (possibleMoves && possibleMoves.length > 0) {
+      return true;
     }
-
-    moves.push(...possibleMoves);
   }
 
-  return moves.length > 0;
+  return false;
 }
 
 function checkUnderAttack(gameState: GameState, x: number, y: number): boolean {
   const { boardMap, lockedCell } = gameState;
-  const itemType = boardMap[y] ? boardMap[y][x] : 0;
+  const itemType: CellType = boardMap[y] ? boardMap[y][x] : CellType.Empty;
   const [lockedY, lockedX] = lockedCell;
   const isCellLocked: boolean = lockedX === x && lockedY === y;
-  const isStatue: boolean = itemType === MAP_ITEM_TYPES.red.statue || itemType === MAP_ITEM_TYPES.blue.statue;
+  const isStatue: boolean = itemType === CellType.RedStatue || itemType === CellType.BlueStatue;
 
   if (isCellLocked || !isStatue) {
     return false;
   }
 
-  const enemyType: number = getEnemyType(itemType);
+  const enemyType: CellType = getEnemyType(itemType);
 
-  const isUnderAttack1 = boardMap[y - 2] !== undefined
-    && (boardMap[y - 2][x - 1] === enemyType || boardMap[y - 2][x + 1] === enemyType);
-  const isUnderAttack2 = boardMap[y + 1] !== undefined
-    && (boardMap[y + 1][x - 2] === enemyType || boardMap[y + 1][x + 2] === enemyType);
-  const isUnderAttack3 = boardMap[y + 2] !== undefined
-    && (boardMap[y + 2][x - 1] === enemyType || boardMap[y + 2][x + 1] === enemyType);
-  const isUnderAttack4 = boardMap[y - 1] !== undefined
-    && (boardMap[y - 1][x - 2] === enemyType || boardMap[y - 1][x + 2] === enemyType);
+  return KNIGHT_MOVES.some((move) => {
+    const targetY = y + move.y;
+    const targetX = x + move.x;
 
-  return isUnderAttack1 || isUnderAttack2 || isUnderAttack3 || isUnderAttack4;
+    return boardMap[targetY] !== undefined && boardMap[targetY][targetX] === enemyType;
+  });
 }
 
 function applyMove(
@@ -230,10 +201,10 @@ function applyMove(
   cellY: number,
   difficultyLevel: number,
 ): ApplyMoveResult | null {
-  let boardMap: number[][] = [...gameState.boardMap];
+  let boardMap: CellType[][] = [...gameState.boardMap];
   let lockedCell: number[] = [...gameState.lockedCell];
   let { isGameOver, idleMovesCounter } = gameState;
-  const itemType: number = boardMap[itemY] ? boardMap[itemY][itemX] : 0;
+  const itemType: CellType = boardMap[itemY] ? boardMap[itemY][itemX] : CellType.Empty;
 
   // We've got the idle move presumption. If the move is not idle,
   // we set `idleMovesCounter` to zero below (for all difficulty levels beside the Easy one)
@@ -241,13 +212,13 @@ function applyMove(
     idleMovesCounter += 1;
   }
 
-  if (itemType !== MAP_ITEM_TYPES.red.statue && itemType !== MAP_ITEM_TYPES.blue.statue) {
-    return;
+  if (itemType !== CellType.RedStatue && itemType !== CellType.BlueStatue) {
+    return null;
   }
 
-  const ownBead: number = itemType === MAP_ITEM_TYPES.red.statue ? MAP_ITEM_TYPES.red.bead : MAP_ITEM_TYPES.blue.bead;
-  const enemyType: number = getEnemyType(itemType);
-  const playerTypeName: string = getPlayerTypeName(itemType);
+  const ownBead: CellType = itemType === CellType.RedStatue ? CellType.RedBead : CellType.BlueBead;
+  const enemyType: CellType = getEnemyType(itemType);
+  const playerTypeName: PlayerColor = getPlayerTypeName(itemType);
 
   let players: Players = {
     ...gameState.players,
@@ -272,14 +243,17 @@ function applyMove(
     }
   }
 
-  boardMap = changeMapValue(boardMap, itemX, itemY, 0);
+  boardMap = changeMapValue(boardMap, itemX, itemY, CellType.Empty);
   boardMap = changeMapValue(boardMap, cellX, cellY, itemType);
 
   lockedCell = [cellY, cellX];
 
   const beadsCoordinates: number[][] = checkBeadsPlacing({
     boardMap,
+    lockedCell,
     players,
+    idleMovesCounter,
+    isGameOver,
     difficultyLevel,
   }, cellX, cellY, itemType);
 
@@ -303,7 +277,14 @@ function applyMove(
   }
 
   // If enemy hasn't got possible moves, current user wins
-  if (!checkEnemyHasMoves({ boardMap, lockedCell, players, difficultyLevel }, itemType)) {
+  if (!checkEnemyHasMoves({
+    boardMap,
+    lockedCell,
+    players,
+    idleMovesCounter,
+    isGameOver,
+    difficultyLevel,
+  }, itemType)) {
     isGameOver = true;
   }
 
@@ -323,11 +304,11 @@ function applyMove(
       players: !isGameOver ? {
         red: {
           ...players.red,
-          active: itemType === MAP_ITEM_TYPES.blue.statue,
+          active: itemType === CellType.BlueStatue,
         },
         blue: {
           ...players.blue,
-          active: itemType === MAP_ITEM_TYPES.red.statue,
+          active: itemType === CellType.RedStatue,
         },
       } : players,
       isGameOver,

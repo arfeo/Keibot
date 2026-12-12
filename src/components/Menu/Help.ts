@@ -11,8 +11,10 @@ class Help extends ModalComponent {
       {
         target: window,
         type: 'keydown',
-        listener: (e: KeyboardEvent) => {
-          e && e.key === 'Escape' && this.destroy();
+        listener: (e: Event): void => {
+          const { key } = e as KeyboardEvent;
+
+          key === 'Escape' && this.destroy();
         },
       },
     ];

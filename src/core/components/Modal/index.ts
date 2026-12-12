@@ -43,7 +43,9 @@ export abstract class ModalComponent extends BaseComponent {
       this.parent.removeEventHandlers.call(this.parent);
     }
 
-    this.modalClose.addEventListener('click', this.destroy.bind(this));
+    this.modalClose.addEventListener('click', (): void => {
+      this.destroy();
+    });
 
     this.beforeMount(...args).then((): void => {
       this.loadImages(this.images).then((): void => {

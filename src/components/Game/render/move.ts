@@ -1,6 +1,6 @@
-import { MAP_ITEM_TYPES } from '../../../constants/game';
+import { CellType } from '../types';
 
-import { drawCircle, drawImage } from '../../../core/utils/drawing';
+import { drawCircle, drawImage, getContext2d } from '../../../core/utils/drawing';
 import { renderMapItem } from './map';
 import { renderGameOver } from './gameOver';
 import { renderPanel } from './panel';
@@ -8,12 +8,12 @@ import { animateItemFade } from '../animations';
 import { applyMove } from '../actions';
 import { clearCanvas } from '../helpers';
 
-import { ApplyMoveResult } from '../types';
+import type { Game } from '../index';
 
-async function renderMove(itemX: number, itemY: number, cellX: number, cellY: number): Promise<void> {
-  const itemType: number = this.boardMap[itemY] ? this.boardMap[itemY][itemX] : 0;
+async function renderMove(this: Game, itemX: number, itemY: number, cellX: number, cellY: number): Promise<void> {
+  const itemType: CellType = this.boardMap[itemY] ? this.boardMap[itemY][itemX] : CellType.Empty;
 
-  if (itemType !== MAP_ITEM_TYPES.red.statue && itemType !== MAP_ITEM_TYPES.blue.statue) {
+  if (itemType !== CellType.RedStatue && itemType !== CellType.BlueStatue) {
     return;
   }
 
@@ -24,7 +24,7 @@ async function renderMove(itemX: number, itemY: number, cellX: number, cellY: nu
 
   await animateItemFade.call(this, itemX, itemY, 'out');
 
-  const moveResult: ApplyMoveResult = applyMove({
+  const moveResult = applyMove({
     boardMap: this.boardMap,
     lockedCell: this.lockedCell,
     players: this.players,
@@ -33,7 +33,13 @@ async function renderMove(itemX: number, itemY: number, cellX: number, cellY: nu
     difficultyLevel: this.difficultyLevel,
   }, itemX, itemY, cellX, cellY, this.difficultyLevel);
 
-  const [beadsCoordinates, gameState]: ApplyMoveResult = moveResult;
+  if (!moveResult) {
+    this.isMoving = false;
+
+    return;
+  }
+
+  const [beadsCoordinates, gameState] = moveResult;
 
   this.boardMap = gameState.boardMap;
   this.players = gameState.players;
@@ -64,12 +70,10 @@ async function renderMove(itemX: number, itemY: number, cellX: number, cellY: nu
   } else {
     renderGameOver.call(this, itemType);
   }
-
-  return Promise.resolve();
 }
 
-function renderShield(): void {
-  const ctx: CanvasRenderingContext2D = this.itemCanvas.getContext('2d');
+function renderShield(this: Game): void {
+  const ctx: CanvasRenderingContext2D = getContext2d(this.itemCanvas);
 
   drawImage(
     ctx,
@@ -81,12 +85,12 @@ function renderShield(): void {
   );
 }
 
-function renderPossibleMoves(moves: number[][]): void {
+function renderPossibleMoves(this: Game, moves: number[][] | undefined): void {
   if (!Array.isArray(moves) || moves.length === 0) {
     return;
   }
 
-  const ctx: CanvasRenderingContext2D = this.cursorCanvas.getContext('2d');
+  const ctx: CanvasRenderingContext2D = getContext2d(this.cursorCanvas);
 
   moves.forEach((move: number[]) => {
     const posX: number = this.cellSize * move[1] + this.cellSize / 2;

@@ -14,4 +14,4 @@ export interface DrawImageOptions {
   smoothingQuality?: 'high' | 'low' | 'medium';
 }
 
-export type ErrorHandlerFunc = (error: string) => void;
+export type ErrorHandlerFunc = (error: unknown) => void;

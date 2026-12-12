@@ -5,7 +5,6 @@ import {
   CELL_SIZE_VMIN,
   DEFAULT_BOARD_SIZE,
   BEADS_COUNT,
-  MAP_ITEM_TYPES,
   DIFFICULTY_EASY,
   STORAGE_NAME,
 } from '../../constants/game';
@@ -18,39 +17,39 @@ import { getCellSize } from '../../core/utils/game';
 
 import { getStorageData } from '../../core/utils/storage';
 
-import { Players } from './types';
+import { CellType, Players } from './types';
 import { ImageProps } from '../../core/components/types';
 
 class Game extends PageComponent {
-  private cellSize: number;
-  private boardSize: number;
-  private boardCanvas: HTMLCanvasElement;
-  private itemCanvas: HTMLCanvasElement;
-  private cursorCanvas: HTMLCanvasElement;
-  private panelCanvas: HTMLCanvasElement;
-  private newGameButton: HTMLButtonElement;
-  private backToMenuButton: HTMLButtonElement;
-  private boardMap: number[][];
-  private cursor: number[];
-  private players: Players;
-  private lockedCell: number[];
-  private difficultyLevel: number;
-  private idleMovesCounter: number;
-  private isComputerOn: boolean;
-  private isShowMovesOn: boolean;
-  private timer: number;
-  private isGameOver: boolean;
-  private isMoving: boolean;
+  public cellSize!: number;
+  public boardSize!: number;
+  public boardCanvas!: HTMLCanvasElement;
+  public itemCanvas!: HTMLCanvasElement;
+  public cursorCanvas!: HTMLCanvasElement;
+  public panelCanvas!: HTMLCanvasElement;
+  public newGameButton!: HTMLButtonElement;
+  public backToMenuButton!: HTMLButtonElement;
+  public boardMap!: CellType[][];
+  public cursor!: number[];
+  public players!: Players;
+  public lockedCell!: number[];
+  public difficultyLevel!: number;
+  public idleMovesCounter!: number;
+  public isComputerOn!: boolean;
+  public isShowMovesOn!: boolean;
+  public timer!: number;
+  public isGameOver!: boolean;
+  public isMoving!: boolean;
 
-  public images: {
+  public images!: {
     statueRed: ImageProps;
     statueBlue: ImageProps;
     shield: ImageProps;
   };
 
-  public animations: {
-    cursor: number;
-    timers: number;
+  public animations!: {
+    cursor: number | null;
+    timers: number | null;
   };
 
   public init(): void {
@@ -70,7 +69,13 @@ class Game extends PageComponent {
       'timer',
     ]);
 
-    this.appRoot = document.getElementById('root');
+    const root: HTMLElement | null = document.getElementById('root');
+
+    if (!root) {
+      throw new Error('Root element #root not found');
+    }
+
+    this.appRoot = root;
     this.appRoot.innerText = 'Loading...';
 
     this.cellSize = getCellSize(CELL_SIZE_VMIN);
@@ -96,17 +101,17 @@ class Game extends PageComponent {
       },
     };
 
-    this.boardMap = [...new Array(this.boardSize)].map((itemY: number[], index: number): number[] => {
-      const itemX: number[] = new Array(this.boardSize).fill(0);
+    this.boardMap = [...new Array(this.boardSize)].map((itemY: CellType[], index: number): CellType[] => {
+      const itemX: CellType[] = new Array(this.boardSize).fill(CellType.Empty);
 
       // Always place initially four red statues in the top left corner of the game board
       if (index === 0 || index === 1) {
-        itemX[0] = itemX[1] = MAP_ITEM_TYPES.red.statue;
+        itemX[0] = itemX[1] = CellType.RedStatue;
       }
 
       // Always place initially four blue statues in the bottom right corner of the game board
       if (index === this.boardSize - 2 || index === this.boardSize - 1) {
-        itemX[this.boardSize - 2] = itemX[this.boardSize - 1] = MAP_ITEM_TYPES.blue.statue;
+        itemX[this.boardSize - 2] = itemX[this.boardSize - 1] = CellType.BlueStatue;
       }
 
       return itemX;

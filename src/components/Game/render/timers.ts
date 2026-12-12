@@ -1,12 +1,14 @@
-import { drawCircle, drawSector } from '../../../core/utils/drawing';
+import { drawCircle, drawSector, getContext2d } from '../../../core/utils/drawing';
 import { renderGameOver } from './gameOver';
 
-function renderTimers(): void {
+import type { Game } from '../index';
+
+function renderTimers(this: Game): void {
   if (this.isGameOver) {
     return;
   }
 
-  const ctx: CanvasRenderingContext2D = this.panelCanvas.getContext('2d');
+  const ctx: CanvasRenderingContext2D = getContext2d(this.panelCanvas);
   const blueTimeUsed: number = this.timer - this.players.blue.timer;
   const redTimeUsed: number = this.timer - this.players.red.timer;
   const timerStep: number = Math.PI * 2 / this.timer;

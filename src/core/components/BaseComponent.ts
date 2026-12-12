@@ -1,8 +1,8 @@
 import { Images, EventHandler } from './types';
 
 export abstract class BaseComponent {
-  public eventHandlers: EventHandler[];
-  public images: Images;
+  public eventHandlers!: EventHandler[];
+  public images!: Images;
   public init?(...args: any[]): Promise<any> | void;
   public abstract render(): HTMLElement;
   public afterMount?(): void;
@@ -58,10 +58,12 @@ export abstract class BaseComponent {
         target instanceof Window
       );
 
-      const element: HTMLElement = isApplicable ? target as HTMLElement : document.getElementById(target as string);
+      const element: HTMLElement | null = isApplicable
+        ? target as HTMLElement
+        : document.getElementById(target as string);
 
       if (!element) {
-        break;
+        continue;
       }
 
       switch (actionType) {

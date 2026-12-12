@@ -5,7 +5,13 @@ import { Settings } from './Settings';
 
 class Menu extends MenuComponent {
   public init(): void {
-    this.appRoot = document.getElementById('root');
+    const root: HTMLElement | null = document.getElementById('root');
+
+    if (!root) {
+      throw new Error('Root element #root not found');
+    }
+
+    this.appRoot = root;
 
     this.items = [
       {

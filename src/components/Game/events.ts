@@ -1,17 +1,18 @@
-import { Game } from '.';
-import { Menu } from '../Menu';
+import type { Game } from '.';
+import type { Menu } from '../Menu';
 
-import { MAP_ITEM_TYPES } from '../../constants/game';
+import { CellType } from './types';
 
 import { renderMove, renderPossibleMoves } from './render';
 import { checkMoveToCell, checkPossibleMoves } from './actions';
 import { aiMove } from './ai';
 import { clearCanvas } from './helpers';
 
-function onBoardClick(event: MouseEvent): void {
+function onBoardClick(this: Game, event: Event): void {
+  const mouseEvent: MouseEvent = event as MouseEvent;
   const actualCellSize: number = this.cursorCanvas.getBoundingClientRect().width / this.boardSize;
-  const x: number = Math.trunc(event.offsetX / actualCellSize);
-  const y: number = Math.trunc(event.offsetY / actualCellSize);
+  const x: number = Math.trunc(mouseEvent.offsetX / actualCellSize);
+  const y: number = Math.trunc(mouseEvent.offsetY / actualCellSize);
   const isRedTurn: boolean = this.players.red.active;
   const isBlueTurn: boolean = this.players.blue.active;
 
@@ -20,8 +21,8 @@ function onBoardClick(event: MouseEvent): void {
   }
 
   if (
-    (isRedTurn && this.boardMap[y][x] === MAP_ITEM_TYPES.red.statue && !this.isComputerOn)
-    || (isBlueTurn && this.boardMap[y][x] === MAP_ITEM_TYPES.blue.statue)
+    (isRedTurn && this.boardMap[y][x] === CellType.RedStatue && !this.isComputerOn)
+    || (isBlueTurn && this.boardMap[y][x] === CellType.BlueStatue)
   ) {
     clearCanvas.call(this, this.cursorCanvas);
 
@@ -35,6 +36,8 @@ function onBoardClick(event: MouseEvent): void {
         boardMap: this.boardMap,
         lockedCell: this.lockedCell,
         players: this.players,
+        idleMovesCounter: this.idleMovesCounter,
+        isGameOver: this.isGameOver,
         difficultyLevel: this.difficultyLevel,
       }, x, y));
     }
@@ -44,11 +47,13 @@ function onBoardClick(event: MouseEvent): void {
         boardMap: this.boardMap,
         lockedCell: this.lockedCell,
         players: this.players,
+        idleMovesCounter: this.idleMovesCounter,
+        isGameOver: this.isGameOver,
         difficultyLevel: this.difficultyLevel,
       }, this.cursor[1], this.cursor[0], x, y);
 
       if (checkMove) {
-        renderMove.call(this, this.cursor[1], this.cursor[0], x, y).then(async () => {
+        renderMove.call(this, this.cursor[1], this.cursor[0], x, y).then(async (): Promise<void> => {
           if (this.isComputerOn === true && !this.isGameOver) {
             await aiMove.call(this);
           }
@@ -58,7 +63,7 @@ function onBoardClick(event: MouseEvent): void {
   }
 }
 
-function onButtonClick(component: typeof Game | typeof Menu): void {
+function onButtonClick(this: Game, component: typeof Game | typeof Menu): void {
   if (this.isMoving === true) {
     return;
   }

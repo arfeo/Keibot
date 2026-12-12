@@ -1,5 +1,4 @@
 import {
-  MAP_ITEM_TYPES,
   IDLE_MOVES_LIMIT,
   DIFFICULTY_LEVELS,
   DIFFICULTY_EASY,
@@ -11,7 +10,9 @@ import { renderMove } from './render';
 import { getRandomNum } from '../../core/utils/common';
 import { getMapItemsByType } from '../../core/utils/game';
 
-import { GameState, Player, DifficultyLevel } from './types';
+import { CellType, GameState, Player, DifficultyLevel } from './types';
+
+import type { Game } from './index';
 
 type PossibleMove = number[][];
 
@@ -23,13 +24,13 @@ interface MiniMaxNode {
   evaluation?: number;
 }
 
-function aiMove(): Promise<void> {
+function aiMove(this: Game): Promise<void> {
   return new Promise((resolve): void => {
     window.setTimeout((): void => {
       const { boardMap, lockedCell, players, idleMovesCounter, isGameOver, difficultyLevel } = this;
-      const difficultyLevelObject: DifficultyLevel = DIFFICULTY_LEVELS.find((level: DifficultyLevel): boolean => {
-        return level.id === difficultyLevel;
-      });
+      const difficultyLevelObject: DifficultyLevel | undefined = DIFFICULTY_LEVELS.find(
+        (level: DifficultyLevel): boolean => level.id === difficultyLevel,
+      );
 
       const decisionTree: MiniMaxNode = aiBuildDecisionTree({
         gameState: {
@@ -45,6 +46,13 @@ function aiMove(): Promise<void> {
       aiMiniMax(decisionTree);
 
       const bestMove: number[][] = aiGetBestMove(decisionTree);
+
+      if (bestMove.length < 2) {
+        resolve();
+
+        return;
+      }
+
       const [[itemY, itemX], [cellY, cellX]] = bestMove;
 
       renderMove.call(this, itemX, itemY, cellX, cellY).then(resolve);
@@ -53,12 +61,13 @@ function aiMove(): Promise<void> {
 }
 
 function aiGetBestMove(decisionTree: MiniMaxNode): PossibleMove {
-  const bestNodes: MiniMaxNode[] = decisionTree.children.filter((node: MiniMaxNode): boolean => {
+  const children: MiniMaxNode[] = decisionTree.children ?? [];
+  const bestNodes: MiniMaxNode[] = children.filter((node: MiniMaxNode): boolean => {
     return node.score === decisionTree.score;
   });
 
   const bestNodesEvaluations: number[] = bestNodes.map((node: MiniMaxNode): number => {
-    const evaluation: number = aiEvaluateGameState(node.gameState, MAP_ITEM_TYPES.red.statue);
+    const evaluation: number = aiEvaluateGameState(node.gameState, CellType.RedStatue);
 
     node.evaluation = evaluation;
 
@@ -69,10 +78,12 @@ function aiGetBestMove(decisionTree: MiniMaxNode): PossibleMove {
     return node.evaluation === Math.max(...bestNodesEvaluations);
   });
 
-  return bestEvaluatedNodes[getRandomNum(0, bestEvaluatedNodes.length - 1)].move;
+  const bestNode: MiniMaxNode = bestEvaluatedNodes[getRandomNum(0, bestEvaluatedNodes.length - 1)];
+
+  return bestNode.move ?? [];
 }
 
-function aiBuildDecisionTree(node: MiniMaxNode, depth: number, itemType = MAP_ITEM_TYPES.red.statue): MiniMaxNode {
+function aiBuildDecisionTree(node: MiniMaxNode, depth: number, itemType: CellType = CellType.RedStatue): MiniMaxNode {
   const ownStatues: number[][] = getMapItemsByType(node.gameState.boardMap, itemType);
   const children: MiniMaxNode[] = [];
   let result: MiniMaxNode = { ...node };
@@ -80,14 +91,20 @@ function aiBuildDecisionTree(node: MiniMaxNode, depth: number, itemType = MAP_IT
   for (const statue of ownStatues) {
     const possibleMoves: number[][] | undefined = checkPossibleMoves(node.gameState, statue[1], statue[0]);
 
-    if (possibleMoves === undefined || !Array.isArray(possibleMoves) || possibleMoves.length === 0) {
+    if (!possibleMoves || possibleMoves.length === 0) {
       continue;
     }
 
     for (const possibleMove of possibleMoves) {
       const [itemY, itemX] = statue;
       const [cellY, cellX] = possibleMove;
-      const [, newState] = applyMove({ ...node.gameState }, itemX, itemY, cellX, cellY, node.gameState.difficultyLevel);
+      const moveResult = applyMove({ ...node.gameState }, itemX, itemY, cellX, cellY, node.gameState.difficultyLevel);
+
+      if (!moveResult) {
+        continue;
+      }
+
+      const [, newState] = moveResult;
       const newNode: MiniMaxNode = {
         gameState: { ...newState },
         move: [statue, possibleMove],
@@ -110,7 +127,7 @@ function aiBuildDecisionTree(node: MiniMaxNode, depth: number, itemType = MAP_IT
 }
 
 function aiMiniMax(node: MiniMaxNode, maximizingPlayer = true): number {
-  const itemType: number = maximizingPlayer ? MAP_ITEM_TYPES.red.statue : MAP_ITEM_TYPES.blue.statue;
+  const itemType: CellType = maximizingPlayer ? CellType.RedStatue : CellType.BlueStatue;
 
   if (!node.children) {
     const evaluation = aiEvaluateGameState(node.gameState, itemType);
@@ -137,12 +154,12 @@ function aiMiniMax(node: MiniMaxNode, maximizingPlayer = true): number {
   return bestMoveValue;
 }
 
-function aiEvaluateGameState(gameState: GameState, itemType: number): number {
+function aiEvaluateGameState(gameState: GameState, itemType: CellType): number {
   if (gameState.isGameOver) {
     return gameState.idleMovesCounter === IDLE_MOVES_LIMIT ? -100 : 100;
   }
 
-  const enemyType: number = getEnemyType(itemType);
+  const enemyType: CellType = getEnemyType(itemType);
   const player: Player = gameState.players[getPlayerTypeName(itemType)];
   const enemyPlayer: Player = gameState.players[getPlayerTypeName(enemyType)];
   const ownStatues: number[][] = getMapItemsByType(gameState.boardMap, itemType);

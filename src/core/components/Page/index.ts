@@ -3,11 +3,11 @@ import { BaseComponent } from '../BaseComponent';
 const DEFAULT_LOOP_TIMEOUT = 4;
 
 export abstract class PageComponent<TState = object> extends BaseComponent {
-  private loopRequestId: number;
-  public appRoot: HTMLElement;
-  public state: TState;
+  private loopRequestId!: number;
+  public appRoot!: HTMLElement;
+  public state!: TState;
   public loopTimeout: number;
-  public animations: { [key: string]: number[] | number };
+  public animations: { [key: string]: number[] | number | null };
   public afterUpdate?(): void;
   public loop?(): void;
 
@@ -29,7 +29,7 @@ export abstract class PageComponent<TState = object> extends BaseComponent {
         }
 
         typeof this.afterMount === 'function' && this.afterMount();
-        typeof this.loop === 'function' && this.startLoop(() => this.loop());
+        typeof this.loop === 'function' && this.startLoop((): void => this.loop?.());
 
         if (Array.isArray(this.eventHandlers) && this.eventHandlers.length > 0) {
           this.setUpEventHandlers();
@@ -89,7 +89,7 @@ export abstract class PageComponent<TState = object> extends BaseComponent {
 
     if (typeof this.animations === 'object') {
       Object.keys(this.animations).forEach((key: string) => {
-        const item: number[] | number = this.animations[key];
+        const item: number[] | number | null = this.animations[key];
 
         if (Array.isArray(item)) {
           for (const requestId of item) {
