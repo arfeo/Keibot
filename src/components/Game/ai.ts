@@ -14,14 +14,13 @@ import { CellType, GameState, Player, DifficultyLevel } from './types';
 
 import type { Game } from './index';
 
-type PossibleMove = number[][];
+export interface AiMove {
+  statue: number[]; // [y, x] of the statue to move
+  move: number[];   // [y, x] of the destination cell
+}
 
-interface MiniMaxNode {
-  gameState: GameState;
-  score?: number;
-  move?: PossibleMove;
-  children?: MiniMaxNode[];
-  evaluation?: number;
+interface CandidateMove extends AiMove {
+  isCapture: boolean;
 }
 
 function aiMove(this: Game): Promise<void> {
@@ -31,119 +30,173 @@ function aiMove(this: Game): Promise<void> {
         (level: DifficultyLevel): boolean => level.id === this.difficultyLevel,
       );
 
-      const decisionTree: MiniMaxNode = aiBuildDecisionTree({
-        gameState: this.engine.getState(),
-      }, difficultyLevelObject?.depth ?? DIFFICULTY_EASY);
+      const depth: number = difficultyLevelObject?.depth ?? DIFFICULTY_EASY;
+      const bestMove: AiMove | null = findBestMove(this.engine.getState(), depth);
 
-      aiMiniMax(decisionTree);
-
-      const bestMove: number[][] = aiGetBestMove(decisionTree);
-
-      if (bestMove.length < 2) {
+      if (!bestMove) {
         resolve();
 
         return;
       }
 
-      const [[itemY, itemX], [cellY, cellX]] = bestMove;
+      const [itemY, itemX] = bestMove.statue;
+      const [cellY, cellX] = bestMove.move;
 
       renderMove.call(this, itemX, itemY, cellX, cellY).then(resolve);
     }, 0);
   });
 }
 
-function aiGetBestMove(decisionTree: MiniMaxNode): PossibleMove {
-  const children: MiniMaxNode[] = decisionTree.children ?? [];
-  const bestNodes: MiniMaxNode[] = children.filter((node: MiniMaxNode): boolean => {
-    return node.score === decisionTree.score;
-  });
-
-  const bestNodesEvaluations: number[] = bestNodes.map((node: MiniMaxNode): number => {
-    const evaluation: number = aiEvaluateGameState(node.gameState, CellType.RedStatue);
-
-    node.evaluation = evaluation;
-
-    return evaluation;
-  });
-
-  const bestEvaluatedNodes: MiniMaxNode[] = bestNodes.filter((node: MiniMaxNode): boolean => {
-    return node.evaluation === Math.max(...bestNodesEvaluations);
-  });
-
-  const bestNode: MiniMaxNode = bestEvaluatedNodes[getRandomNum(0, bestEvaluatedNodes.length - 1)];
-
-  return bestNode.move ?? [];
-}
-
-function aiBuildDecisionTree(node: MiniMaxNode, depth: number, itemType: CellType = CellType.RedStatue): MiniMaxNode {
-  const ownStatues: number[][] = getMapItemsByType(node.gameState.boardMap, itemType);
-  const children: MiniMaxNode[] = [];
-  let result: MiniMaxNode = { ...node };
+// Generates all moves for the given player, ordering captures first.
+// Move ordering makes alpha-beta pruning far more effective.
+function aiGenerateMoves(gameState: GameState, itemType: CellType): CandidateMove[] {
+  const ownStatues: number[][] = getMapItemsByType(gameState.boardMap, itemType);
+  const enemyType: CellType = getEnemyType(itemType);
+  const captures: CandidateMove[] = [];
+  const quietMoves: CandidateMove[] = [];
 
   for (const statue of ownStatues) {
-    const possibleMoves: number[][] | undefined = checkPossibleMoves(node.gameState, statue[1], statue[0]);
+    const possibleMoves: number[][] | undefined = checkPossibleMoves(gameState, statue[1], statue[0]);
 
-    if (!possibleMoves || possibleMoves.length === 0) {
+    if (!possibleMoves) {
       continue;
     }
 
-    for (const possibleMove of possibleMoves) {
-      const [itemY, itemX] = statue;
-      const [cellY, cellX] = possibleMove;
-      const moveResult = applyMove({ ...node.gameState }, itemX, itemY, cellX, cellY, node.gameState.difficultyLevel);
-
-      if (!moveResult) {
-        continue;
-      }
-
-      const [, newState] = moveResult;
-      const newNode: MiniMaxNode = {
-        gameState: { ...newState },
-        move: [statue, possibleMove],
+    for (const move of possibleMoves) {
+      const [cellY, cellX] = move;
+      const candidate: CandidateMove = {
+        statue,
+        move,
+        isCapture: gameState.boardMap[cellY][cellX] === enemyType,
       };
 
-      if (depth === 0 || newState.isGameOver) {
-        children.push(newNode);
+      if (candidate.isCapture) {
+        captures.push(candidate);
       } else {
-        children.push(aiBuildDecisionTree(newNode, depth - 1, getEnemyType(itemType)));
+        quietMoves.push(candidate);
       }
     }
-
-    result = {
-      ...result,
-      children,
-    };
   }
 
-  return result;
+  return [...captures, ...quietMoves];
 }
 
-function aiMiniMax(node: MiniMaxNode, maximizingPlayer = true): number {
-  const itemType: CellType = maximizingPlayer ? CellType.RedStatue : CellType.BlueStatue;
+function aiApplyMove(gameState: GameState, candidate: CandidateMove): GameState | null {
+  const [itemY, itemX] = candidate.statue;
+  const [cellY, cellX] = candidate.move;
+  const result = applyMove(gameState, itemX, itemY, cellX, cellY, gameState.difficultyLevel);
 
-  if (!node.children) {
-    const evaluation = aiEvaluateGameState(node.gameState, itemType);
+  return result ? result[1] : null;
+}
 
-    node.score = evaluation;
-
-    return evaluation;
+// Alpha-beta search. Scores are always evaluated from the red (computer) perspective.
+function aiAlphaBeta(
+  gameState: GameState,
+  depth: number,
+  itemType: CellType,
+  initialAlpha: number,
+  initialBeta: number,
+): number {
+  if (depth === 0 || gameState.isGameOver) {
+    return aiEvaluateGameState(gameState, CellType.RedStatue);
   }
 
-  let bestMoveValue: number = maximizingPlayer ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY;
+  const moves: CandidateMove[] = aiGenerateMoves(gameState, itemType);
 
-  if (maximizingPlayer) {
-    node.children.forEach((child: MiniMaxNode): void => {
-      bestMoveValue = Math.max(bestMoveValue, aiMiniMax(child, false));
-    });
-  } else {
-    node.children.forEach((child: MiniMaxNode): void => {
-      bestMoveValue = Math.min(bestMoveValue, aiMiniMax(child, true));
-    });
+  if (moves.length === 0) {
+    return aiEvaluateGameState(gameState, CellType.RedStatue);
   }
 
-  node.score = bestMoveValue;
+  const nextItemType: CellType = getEnemyType(itemType);
+  const isMaximizing: boolean = itemType === CellType.RedStatue;
+  let alpha: number = initialAlpha;
+  let beta: number = initialBeta;
+  let bestValue: number = isMaximizing ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY;
 
-  return bestMoveValue;
+  for (const candidate of moves) {
+    const newState: GameState | null = aiApplyMove(gameState, candidate);
+
+    if (!newState) {
+      continue;
+    }
+
+    const value: number = aiAlphaBeta(newState, depth - 1, nextItemType, alpha, beta);
+
+    if (isMaximizing) {
+      bestValue = Math.max(bestValue, value);
+      alpha = Math.max(alpha, value);
+    } else {
+      bestValue = Math.min(bestValue, value);
+      beta = Math.min(beta, value);
+    }
+
+    if (beta <= alpha) {
+      break;
+    }
+  }
+
+  return bestValue;
+}
+
+// Finds the best move for red (the computer). Each root move is searched with a full
+// window so that all equally good moves are detected exactly. Among the best moves,
+// ties are broken by the resulting position evaluation, and the final choice is
+// random for variety.
+export function findBestMove(gameState: GameState, depth: number): AiMove | null {
+  const moves: CandidateMove[] = aiGenerateMoves(gameState, CellType.RedStatue);
+
+  if (moves.length === 0) {
+    return null;
+  }
+
+  const nextItemType: CellType = getEnemyType(CellType.RedStatue);
+  let bestValue: number = Number.NEGATIVE_INFINITY;
+  const bestMoves: Array<{ candidate: CandidateMove; newState: GameState }> = [];
+
+  for (const candidate of moves) {
+    const newState: GameState | null = aiApplyMove(gameState, candidate);
+
+    if (!newState) {
+      continue;
+    }
+
+    const value: number = aiAlphaBeta(
+      newState,
+      depth,
+      nextItemType,
+      Number.NEGATIVE_INFINITY,
+      Number.POSITIVE_INFINITY,
+    );
+
+    if (value > bestValue) {
+      bestValue = value;
+      bestMoves.length = 0;
+      bestMoves.push({ candidate, newState });
+    } else if (value === bestValue) {
+      bestMoves.push({ candidate, newState });
+    }
+  }
+
+  if (bestMoves.length === 0) {
+    return null;
+  }
+
+  let bestEvaluation: number = Number.NEGATIVE_INFINITY;
+  const bestEvaluated: CandidateMove[] = [];
+
+  for (const { candidate, newState } of bestMoves) {
+    const evaluation: number = aiEvaluateGameState(newState, CellType.RedStatue);
+
+    if (evaluation > bestEvaluation) {
+      bestEvaluation = evaluation;
+      bestEvaluated.length = 0;
+      bestEvaluated.push(candidate);
+    } else if (evaluation === bestEvaluation) {
+      bestEvaluated.push(candidate);
+    }
+  }
+
+  return bestEvaluated[getRandomNum(0, bestEvaluated.length - 1)];
 }
 
 function aiEvaluateGameState(gameState: GameState, itemType: CellType): number {
