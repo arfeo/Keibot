@@ -1,8 +1,7 @@
-import { CellType, PlayerColor } from './types';
-
 import { getContext2d } from '../../core/utils/drawing';
 
 import type { Game } from './index';
+import { CellType, PlayerColor } from './types';
 
 function getEnemyType(itemType: CellType): CellType {
   return itemType === CellType.RedStatue ? CellType.BlueStatue : CellType.RedStatue;

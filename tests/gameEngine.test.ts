@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
 
-import { CellType } from '../src/components/Game/types';
 import { GameEngine } from '../src/components/Game/engine';
+
 import { BEADS_COUNT } from '../src/constants/game';
+
+import { CellType } from '../src/components/Game/types';
 
 describe('GameEngine - initial state', () => {
   it('places four red statues in the top left corner', () => {

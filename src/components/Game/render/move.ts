@@ -1,5 +1,3 @@
-import { CellType } from '../types';
-
 import { drawCircle, drawImage, getContext2d } from '../../../core/utils/drawing';
 import { renderMapItem } from './map';
 import { renderGameOver } from './gameOver';
@@ -8,6 +6,7 @@ import { animateItemFade } from '../animations';
 import { clearCanvas } from '../helpers';
 
 import type { Game } from '../index';
+import { CellType } from '../types';
 
 async function renderMove(this: Game, itemX: number, itemY: number, cellX: number, cellY: number): Promise<void> {
   const itemType: CellType = this.boardMap[itemY] ? this.boardMap[itemY][itemX] : CellType.Empty;

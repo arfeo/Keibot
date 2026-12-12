@@ -1,26 +1,20 @@
 import { BEADS_COUNT } from '../../constants/game';
 
 import {
-  CellType,
-  GameState,
-  Player,
-  PlayerColor,
-  ApplyMoveResult,
-} from './types';
-
-import {
   checkPossibleMoves,
   checkMoveToCell,
   checkUnderAttack,
   applyMove,
 } from './actions';
 
-export interface GameEngineConfig {
-  boardSize: number;
-  difficultyLevel: number;
-  firstMove: PlayerColor;
-  timer?: number;
-}
+import {
+  CellType,
+  GameState,
+  Player,
+  PlayerColor,
+  ApplyMoveResult,
+  GameEngineConfig,
+} from './types';
 
 export function createInitialState(config: GameEngineConfig): GameState {
   const { boardSize, difficultyLevel, firstMove, timer = 0 } = config;

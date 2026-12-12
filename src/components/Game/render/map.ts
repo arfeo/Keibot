@@ -1,8 +1,7 @@
-import { CellType } from '../types';
-
 import { drawCircle, drawImage, getContext2d } from '../../../core/utils/drawing';
 
 import type { Game } from '../index';
+import { CellType } from '../types';
 
 function renderMap(this: Game): void {
   if (!Array.isArray(this.boardMap) || this.boardMap.length === 0) {

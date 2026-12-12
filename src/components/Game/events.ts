@@ -1,11 +1,11 @@
 import type { Game } from '.';
 import type { Menu } from '../Menu';
 
-import { CellType } from './types';
-
 import { renderMove, renderPossibleMoves } from './render';
 import { aiMove } from './ai';
 import { clearCanvas } from './helpers';
+
+import { CellType } from './types';
 
 function onBoardClick(this: Game, event: Event): void {
   const mouseEvent: MouseEvent = event as MouseEvent;

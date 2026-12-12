@@ -1,12 +1,11 @@
 import { BEADS_COUNT, IDLE_MOVES_LIMIT } from '../../../constants/game';
 
-import { CellType } from '../types';
-
 import { drawCircle, drawImage, drawRectangle, getContext2d } from '../../../core/utils/drawing';
 import { renderTimers } from './timers';
 import { clearCanvas } from '../helpers';
 
 import type { Game } from '../index';
+import { CellType } from '../types';
 
 function renderPanel(this: Game, lastItemType?: number): void {
   const ctx: CanvasRenderingContext2D = getContext2d(this.panelCanvas);

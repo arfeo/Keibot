@@ -1,5 +1,6 @@
-import { CellType, GameState, Player, Players } from '../src/components/Game/types';
 import { BEADS_COUNT } from '../src/constants/game';
+
+import { CellType, GameState, Player, Players } from '../src/components/Game/types';
 
 const CHAR_TO_CELL: Record<string, CellType> = {
   '.': CellType.Empty,

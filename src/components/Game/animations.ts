@@ -1,12 +1,11 @@
 import { FADE_OUT_ANIMATION_SPEED } from '../../constants/game';
 
-import { CellType } from './types';
-
 import { drawRectangle, getContext2d } from '../../core/utils/drawing';
 import { renderGameOver, renderTimers } from './render';
 import { clearCanvas } from './helpers';
 
 import type { Game } from './index';
+import { CellType } from './types';
 
 function animateCursor(this: Game): void {
   const ctx: CanvasRenderingContext2D = getContext2d(this.cursorCanvas);

@@ -47,3 +47,10 @@ export interface DifficultyLevel {
   // sometimes choose a suboptimal move, weakening its play.
   topK: number;
 }
+
+export interface GameEngineConfig {
+  boardSize: number;
+  difficultyLevel: number;
+  firstMove: PlayerColor;
+  timer?: number;
+}

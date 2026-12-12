@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
 
-import { CellType } from '../src/components/Game/types';
-import { applyMove, checkPossibleMoves, checkMoveToCell, checkUnderAttack } from '../src/components/Game/actions';
 import { IDLE_MOVES_LIMIT, DIFFICULTY_HARD, DIFFICULTY_NORMAL } from '../src/constants/game';
 
+import { applyMove, checkPossibleMoves, checkMoveToCell, checkUnderAttack } from '../src/components/Game/actions';
 import { parseBoard, makeGameState } from './testUtils';
+
+import { CellType } from '../src/components/Game/types';
 
 const emptyBoard = (): CellType[][] => parseBoard([
   '........',

@@ -1,5 +1,6 @@
 import { PageComponent } from '../../core/components';
 import { Menu } from '../Menu';
+import { GameEngine } from './engine';
 
 import {
   CELL_SIZE_VMIN,
@@ -17,14 +18,13 @@ import {
   renderShield,
   renderPossibleMoves,
 } from './render';
+
 import { animateCursor, animateTimers } from './animations';
 import { onBoardClick, onButtonClick } from './events';
 import { aiMove } from './ai';
 import { getCellSize } from '../../core/utils/game';
-
 import { getStorageData } from '../../core/utils/storage';
 
-import { GameEngine } from './engine';
 import { CellType, Players } from './types';
 import { ImageProps } from '../../core/components/types';
 

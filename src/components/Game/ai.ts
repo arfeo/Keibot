@@ -10,9 +10,8 @@ import { renderMove } from './render';
 import { getRandomNum } from '../../core/utils/common';
 import { getMapItemsByType } from '../../core/utils/game';
 
-import { CellType, GameState, Player, DifficultyLevel } from './types';
-
 import type { Game } from './index';
+import { CellType, GameState, Player, DifficultyLevel } from './types';
 
 export interface AiMove {
   statue: number[]; // [y, x] of the statue to move
