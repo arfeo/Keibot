@@ -1,11 +1,14 @@
-import { FADE_OUT_ANIMATION_SPEED, MAP_ITEM_TYPES } from '../../constants/game';
+import { FADE_OUT_ANIMATION_SPEED } from '../../constants/game';
 
-import { drawRectangle } from '../../core/utils/drawing';
-import { renderTimers } from './render';
+import { drawRectangle, getContext2d } from '../../core/utils/drawing';
+import { renderGameOver, renderTimers } from './render';
 import { clearCanvas } from './helpers';
 
-function animateCursor(): void {
-  const ctx: CanvasRenderingContext2D = this.cursorCanvas.getContext('2d');
+import type { Game } from './index';
+import { CellType } from './types';
+
+function animateCursor(this: Game): void {
+  const ctx: CanvasRenderingContext2D = getContext2d(this.cursorCanvas);
   let start: number = performance.now();
   let state = 1;
   const step = 150;
@@ -14,7 +17,11 @@ function animateCursor(): void {
     if (this.isGameOver) {
       clearCanvas.call(this, this.cursorCanvas);
 
-      return cancelAnimationFrame(this.animations.cursor);
+      if (this.animations.cursor !== null) {
+        cancelAnimationFrame(this.animations.cursor);
+      }
+
+      return;
     }
 
     if (Array.isArray(this.cursor) && this.cursor.length > 0 && !this.isGameOver) {
@@ -55,14 +62,26 @@ function animateCursor(): void {
   this.animations.cursor = requestAnimationFrame(animate);
 }
 
-function animateItemFade(x: number, y: number, fadeType: 'in' | 'out' = 'out'): Promise<void> {
-  return new Promise((resolve) => {
-    const ctx: CanvasRenderingContext2D = this.itemCanvas.getContext('2d');
-    const item: number | undefined = this.boardMap[y][x];
+function animateItemFade(this: Game, x: number, y: number, fadeType: 'in' | 'out' = 'out'): Promise<void> {
+  return new Promise((resolve): void => {
+    const ctx: CanvasRenderingContext2D = getContext2d(this.itemCanvas);
+    const item: CellType = this.boardMap[y][x];
     let alpha = fadeType === 'out' ? 1 : 0;
 
-    if (item !== MAP_ITEM_TYPES.red.statue && item !== MAP_ITEM_TYPES.blue.statue) {
-      return resolve();
+    if (item !== CellType.RedStatue && item !== CellType.BlueStatue) {
+      resolve();
+
+      return;
+    }
+
+    const statueImage: HTMLImageElement | undefined = item === CellType.RedStatue
+      ? this.images.statueRed.element
+      : this.images.statueBlue.element;
+
+    if (!statueImage) {
+      resolve();
+
+      return;
     }
 
     const clearCell = (): void => {
@@ -78,7 +97,9 @@ function animateItemFade(x: number, y: number, fadeType: 'in' | 'out' = 'out'): 
       if ((fadeType === 'out' && alpha < 0) || (fadeType === 'in' && alpha > 1)) {
         fadeType === 'out' && clearCell();
 
-        return resolve();
+        resolve();
+
+        return;
       }
 
       clearCell();
@@ -86,7 +107,7 @@ function animateItemFade(x: number, y: number, fadeType: 'in' | 'out' = 'out'): 
       ctx.globalAlpha = alpha;
 
       ctx.drawImage(
-        (item === 1 ? this.images.statueRed.element : this.images.statueBlue.element),
+        statueImage,
         this.cellSize * x + 5,
         this.cellSize * y + 5,
         this.cellSize - 10,
@@ -102,7 +123,7 @@ function animateItemFade(x: number, y: number, fadeType: 'in' | 'out' = 'out'): 
   });
 }
 
-function animateTimers(): void {
+function animateTimers(this: Game): void {
   let start: number = performance.now();
 
   const animate = (time: number): void => {
@@ -110,18 +131,27 @@ function animateTimers(): void {
       start = time;
 
       if (this.players.blue.active) {
-        this.players.blue.timer -= 1;
+        this.engine.decrementTimer('blue');
       }
 
       if (this.players.red.active && !this.isComputerOn) {
-        this.players.red.timer -= 1;
+        this.engine.decrementTimer('red');
+      }
+
+      if (this.players.blue.timer === 0 || this.players.red.timer === 0) {
+        // A player ran out of time, so the opponent wins
+        const winner: CellType = this.players.blue.timer === 0 ? CellType.RedStatue : CellType.BlueStatue;
+
+        renderGameOver.call(this, winner);
+
+        if (this.animations.timers !== null) {
+          cancelAnimationFrame(this.animations.timers);
+        }
+
+        return;
       }
 
       renderTimers.call(this);
-
-      if (this.players.blue.timer === 0 || this.players.red.timer === 0) {
-        return cancelAnimationFrame(this.animations.timers);
-      }
     }
 
     this.animations.timers = requestAnimationFrame(animate);

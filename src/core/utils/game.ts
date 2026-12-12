@@ -25,8 +25,8 @@ function getMapItemsByType(map: number[][], type: number | number[]): number[][]
   return result;
 }
 
-function changeMapValue(boardMap: number[][], x: number, y: number, value: number): number[][] {
-  return boardMap.map((row: number[], rowIndex: number) => row.map((column: number, columnIndex: number) => {
+function changeMapValue<T>(boardMap: T[][], x: number, y: number, value: T): T[][] {
+  return boardMap.map((row: T[], rowIndex: number) => row.map((column: T, columnIndex: number) => {
     return rowIndex === y && columnIndex === x ? value : boardMap[rowIndex][columnIndex];
   }));
 }

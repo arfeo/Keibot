@@ -1,4 +1,5 @@
-@import '../../assets/styles/variables';
+@use 'sass:math';
+@use '../../assets/styles/variables' as *;
 
 .gameWindow {
   position: relative;
@@ -50,7 +51,7 @@
       justify-content: space-between;
       height: $cellSize;
       margin: 0 $mainMargin 0 0;
-      padding: 0 #{$cellSize / 20};
+      padding: 0 math.div($cellSize, 20);
 
       .-button {
         margin: 0 $mainMargin;

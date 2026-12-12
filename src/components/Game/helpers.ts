@@ -1,15 +1,18 @@
-import { MAP_ITEM_TYPES } from '../../constants/game';
+import { getContext2d } from '../../core/utils/drawing';
 
-function getEnemyType(itemType: number): number {
-  return itemType === MAP_ITEM_TYPES.red.statue ? MAP_ITEM_TYPES.blue.statue : MAP_ITEM_TYPES.red.statue;
+import type { Game } from './index';
+import { CellType, PlayerColor } from './types';
+
+function getEnemyType(itemType: CellType): CellType {
+  return itemType === CellType.RedStatue ? CellType.BlueStatue : CellType.RedStatue;
 }
 
-function getPlayerTypeName(itemType: number): string {
-  return itemType === MAP_ITEM_TYPES.red.statue ? 'red' : 'blue';
+function getPlayerTypeName(itemType: CellType): PlayerColor {
+  return itemType === CellType.RedStatue ? 'red' : 'blue';
 }
 
-function clearCanvas(canvas: HTMLCanvasElement): void {
-  const ctx: CanvasRenderingContext2D = canvas.getContext('2d');
+function clearCanvas(this: Game, canvas: HTMLCanvasElement): void {
+  const ctx: CanvasRenderingContext2D = getContext2d(canvas);
 
   ctx.clearRect(
     0,

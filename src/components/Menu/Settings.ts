@@ -16,7 +16,13 @@ class Settings extends MenuComponent {
   private timer: number | undefined;
 
   public init(): void {
-    this.appRoot = document.getElementById('root');
+    const root: HTMLElement | null = document.getElementById('root');
+
+    if (!root) {
+      throw new Error('Root element #root not found');
+    }
+
+    this.appRoot = root;
 
     this.isClosable = true;
 
@@ -57,8 +63,10 @@ class Settings extends MenuComponent {
         ],
         action: {
           type: 'change',
-          handler: (event: Event & { target: { value: string }}) => {
-            saveStorageData(STORAGE_NAME, 'firstMove', parseInt(event.target.value, 10));
+          handler: (event: Event): void => {
+            const { value } = event.target as HTMLSelectElement;
+
+            saveStorageData(STORAGE_NAME, 'firstMove', parseInt(value, 10));
           },
         },
       },
@@ -82,8 +90,10 @@ class Settings extends MenuComponent {
         ],
         action: {
           type: 'change',
-          handler: (event: Event & { target: { value: string }}) => {
-            saveStorageData(STORAGE_NAME, 'boardSize', parseInt(event.target.value, 10));
+          handler: (event: Event): void => {
+            const { value } = event.target as HTMLSelectElement;
+
+            saveStorageData(STORAGE_NAME, 'boardSize', parseInt(value, 10));
           },
         },
       },
@@ -95,8 +105,10 @@ class Settings extends MenuComponent {
         style: 'display: flex; align-items: center',
         action: {
           type: 'change',
-          handler: (event: Event & { target: { value: string; checked: boolean }}) => {
-            saveStorageData(STORAGE_NAME, 'isComputerOn', event.target.checked);
+          handler: (event: Event): void => {
+            const { checked } = event.target as HTMLInputElement;
+
+            saveStorageData(STORAGE_NAME, 'isComputerOn', checked);
           },
         },
       },
@@ -114,8 +126,10 @@ class Settings extends MenuComponent {
         })),
         action: {
           type: 'change',
-          handler: (event: Event & { target: { value: string }}) => {
-            saveStorageData(STORAGE_NAME, 'difficultyLevel', parseInt(event.target.value, 10));
+          handler: (event: Event): void => {
+            const { value } = event.target as HTMLSelectElement;
+
+            saveStorageData(STORAGE_NAME, 'difficultyLevel', parseInt(value, 10));
           },
         },
       },
@@ -149,8 +163,10 @@ class Settings extends MenuComponent {
         ],
         action: {
           type: 'change',
-          handler: (event: Event & { target: { value: string }}) => {
-            saveStorageData(STORAGE_NAME, 'timer', parseInt(event.target.value, 10));
+          handler: (event: Event): void => {
+            const { value } = event.target as HTMLSelectElement;
+
+            saveStorageData(STORAGE_NAME, 'timer', parseInt(value, 10));
           },
         },
       },
@@ -162,8 +178,10 @@ class Settings extends MenuComponent {
         style: 'display: flex; align-items: center',
         action: {
           type: 'change',
-          handler: (event: Event & { target: { value: string; checked: boolean }}) => {
-            saveStorageData(STORAGE_NAME, 'isShowMovesOn', event.target.checked);
+          handler: (event: Event): void => {
+            const { checked } = event.target as HTMLInputElement;
+
+            saveStorageData(STORAGE_NAME, 'isShowMovesOn', checked);
           },
         },
       },

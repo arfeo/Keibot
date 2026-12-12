@@ -1,8 +1,9 @@
-import { MAP_ITEM_TYPES } from '../../../constants/game';
+import { drawCircle, drawImage, getContext2d } from '../../../core/utils/drawing';
 
-import { drawCircle, drawImage } from '../../../core/utils/drawing';
+import type { Game } from '../index';
+import { CellType } from '../types';
 
-function renderMap(): void {
+function renderMap(this: Game): void {
   if (!Array.isArray(this.boardMap) || this.boardMap.length === 0) {
     return;
   }
@@ -14,13 +15,13 @@ function renderMap(): void {
   }
 }
 
-function renderMapItem(x: number, y: number): void {
+function renderMapItem(this: Game, x: number, y: number): void {
   if (!this.boardMap[y]) {
     return;
   }
 
-  const ctx: CanvasRenderingContext2D = this.itemCanvas.getContext('2d');
-  const item: number | undefined = this.boardMap[y][x];
+  const ctx: CanvasRenderingContext2D = getContext2d(this.itemCanvas);
+  const item: CellType = this.boardMap[y][x];
 
   ctx.clearRect(
     this.cellSize * x,
@@ -33,10 +34,10 @@ function renderMapItem(x: number, y: number): void {
     return;
   }
 
-  if (item === MAP_ITEM_TYPES.red.statue || item === MAP_ITEM_TYPES.blue.statue) {
+  if (item === CellType.RedStatue || item === CellType.BlueStatue) {
     drawImage(
       ctx,
-      item === MAP_ITEM_TYPES.red.statue ? this.images.statueRed : this.images.statueBlue,
+      item === CellType.RedStatue ? this.images.statueRed : this.images.statueBlue,
       this.cellSize * x + 5,
       this.cellSize * y + 5,
       this.cellSize - 10,
@@ -44,7 +45,7 @@ function renderMapItem(x: number, y: number): void {
     );
   }
 
-  if (item === MAP_ITEM_TYPES.red.bead || item === MAP_ITEM_TYPES.blue.bead) {
+  if (item === CellType.RedBead || item === CellType.BlueBead) {
     const posX: number = this.cellSize * x + this.cellSize / 2;
     const posY: number = this.cellSize * y + this.cellSize / 2;
 
@@ -54,7 +55,7 @@ function renderMapItem(x: number, y: number): void {
       posY,
       this.cellSize / 4,
       {
-        fillColor: item === MAP_ITEM_TYPES.red.bead
+        fillColor: item === CellType.RedBead
           ? 'rgb(255, 0, 0)'
           : 'rgb(0, 0, 255)',
       },

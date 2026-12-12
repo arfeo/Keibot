@@ -1,11 +1,14 @@
-import { BEADS_COUNT, IDLE_MOVES_LIMIT, MAP_ITEM_TYPES } from '../../../constants/game';
+import { BEADS_COUNT, IDLE_MOVES_LIMIT } from '../../../constants/game';
 
-import { drawCircle, drawImage, drawRectangle } from '../../../core/utils/drawing';
+import { drawCircle, drawImage, drawRectangle, getContext2d } from '../../../core/utils/drawing';
 import { renderTimers } from './timers';
 import { clearCanvas } from '../helpers';
 
-function renderPanel(lastItemType?: number): void {
-  const ctx: CanvasRenderingContext2D = this.panelCanvas.getContext('2d');
+import type { Game } from '../index';
+import { CellType } from '../types';
+
+function renderPanel(this: Game, lastItemType?: number): void {
+  const ctx: CanvasRenderingContext2D = getContext2d(this.panelCanvas);
 
   clearCanvas.call(this, this.panelCanvas);
 
@@ -20,8 +23,8 @@ function renderPanel(lastItemType?: number): void {
     ctx.textBaseline = 'middle';
 
     const message = this.idleMovesCounter === IDLE_MOVES_LIMIT ? 'Draw!' : this.isComputerOn
-      ? (lastItemType === MAP_ITEM_TYPES.red.statue ? 'You lose!' : 'You win!')
-      : (lastItemType === MAP_ITEM_TYPES.red.statue ? 'Red player wins!' : 'Blue player wins!');
+      ? (lastItemType === CellType.RedStatue ? 'You lose!' : 'You win!')
+      : (lastItemType === CellType.RedStatue ? 'Red player wins!' : 'Blue player wins!');
 
     ctx.fillText(
       message,

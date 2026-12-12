@@ -1,16 +1,9 @@
 import { renderPanel } from './panel';
 
-function renderGameOver(lastItemType: number): void {
-  this.players = {
-    red: {
-      ...this.players.red,
-      active: false,
-    },
-    blue: {
-      ...this.players.blue,
-      active: false,
-    },
-  };
+import type { Game } from '../index';
+
+function renderGameOver(this: Game, lastItemType: number): void {
+  this.engine.endGame();
 
   this.cursor = [];
 

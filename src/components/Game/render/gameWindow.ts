@@ -2,12 +2,13 @@ import { renderGrid } from './grid';
 import { renderMap } from './map';
 import { renderPanel } from './panel';
 
-function renderGameWindow(): HTMLElement {
+import type { Game } from '../index';
+
+function renderGameWindow(this: Game): HTMLElement {
   const gameWindow: HTMLElement = document.createElement('div');
   const boardGrid: HTMLElement = document.createElement('div');
   const boardPanel: HTMLElement = document.createElement('div');
   const panelButtons: HTMLElement = document.createElement('div');
-  const canvasSize: number = this.cellSize * this.boardSize;
 
   gameWindow.className = 'gameWindow';
   boardGrid.className = 'boardGrid';
@@ -20,10 +21,7 @@ function renderGameWindow(): HTMLElement {
   this.newGameButton.className = '-button';
   this.backToMenuButton.className = '-button';
 
-  this.boardCanvas.width = this.itemCanvas.width = this.cursorCanvas.width = canvasSize;
-  this.boardCanvas.height = this.itemCanvas.height = this.cursorCanvas.height = canvasSize;
-  this.panelCanvas.width = this.cellSize * 4;
-  this.panelCanvas.height = this.cellSize * 7;
+  sizeCanvases.call(this);
 
   this.newGameButton.innerText = 'New game';
   this.backToMenuButton.innerText = 'Back to menu';
@@ -45,4 +43,13 @@ function renderGameWindow(): HTMLElement {
   return gameWindow;
 }
 
-export { renderGameWindow };
+function sizeCanvases(this: Game): void {
+  const canvasSize: number = this.cellSize * this.boardSize;
+
+  this.boardCanvas.width = this.itemCanvas.width = this.cursorCanvas.width = canvasSize;
+  this.boardCanvas.height = this.itemCanvas.height = this.cursorCanvas.height = canvasSize;
+  this.panelCanvas.width = this.cellSize * 4;
+  this.panelCanvas.height = this.cellSize * 7;
+}
+
+export { renderGameWindow, sizeCanvases };

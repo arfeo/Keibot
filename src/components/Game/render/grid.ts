@@ -1,7 +1,9 @@
-import { drawRectangle, drawTriangle } from '../../../core/utils/drawing';
+import { drawRectangle, drawTriangle, getContext2d } from '../../../core/utils/drawing';
 import { clearCanvas } from '../helpers';
 
-function renderGrid(): void {
+import type { Game } from '../index';
+
+function renderGrid(this: Game): void {
   clearCanvas.call(this, this.boardCanvas);
 
   for (let y = 0; y < this.boardSize; y += 1) {
@@ -11,8 +13,8 @@ function renderGrid(): void {
   }
 }
 
-function renderGridCell(x: number, y: number): void {
-  const ctx: CanvasRenderingContext2D = this.boardCanvas.getContext('2d');
+function renderGridCell(this: Game, x: number, y: number): void {
+  const ctx: CanvasRenderingContext2D = getContext2d(this.boardCanvas);
   const left: number = this.cellSize * x;
   const top: number = this.cellSize * y;
   const cellCornerSize = 10;

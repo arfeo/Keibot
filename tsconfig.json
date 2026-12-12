@@ -1,6 +1,5 @@
 {
   "compilerOptions": {
-    "baseUrl": "..",
     "module": "commonjs",
     "target": "es5",
     "lib": ["es6", "dom"],
@@ -9,14 +8,17 @@
     "moduleResolution": "node",
     "rootDir": "src",
     "outDir": "dist",
-    "noImplicitAny": true,
+    "strict": true,
     "experimentalDecorators": true,
     "skipLibCheck": true,
-    "skipDefaultLibCheck": true
+    "skipDefaultLibCheck": true,
+    "forceConsistentCasingInFileNames": true
   },
   "exclude": [
     "node_modules",
     "dist",
-    "gulpfile.js"
+    "gulpfile.js",
+    "eslint.config.js",
+    "tests"
   ]
 }

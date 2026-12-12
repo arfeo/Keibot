@@ -1,57 +1,85 @@
 import { PageComponent } from '../../core/components';
 import { Menu } from '../Menu';
+import { GameEngine } from './engine';
 
 import {
   CELL_SIZE_VMIN,
   DEFAULT_BOARD_SIZE,
-  BEADS_COUNT,
-  MAP_ITEM_TYPES,
   DIFFICULTY_EASY,
   STORAGE_NAME,
 } from '../../constants/game';
 
-import { renderGameWindow } from './render';
+import {
+  renderGameWindow,
+  sizeCanvases,
+  renderGrid,
+  renderMap,
+  renderPanel,
+  renderShield,
+  renderPossibleMoves,
+} from './render';
+
 import { animateCursor, animateTimers } from './animations';
 import { onBoardClick, onButtonClick } from './events';
 import { aiMove } from './ai';
 import { getCellSize } from '../../core/utils/game';
-
 import { getStorageData } from '../../core/utils/storage';
 
-import { Players } from './types';
+import { CellType, Players } from './types';
 import { ImageProps } from '../../core/components/types';
 
 class Game extends PageComponent {
-  private cellSize: number;
-  private boardSize: number;
-  private boardCanvas: HTMLCanvasElement;
-  private itemCanvas: HTMLCanvasElement;
-  private cursorCanvas: HTMLCanvasElement;
-  private panelCanvas: HTMLCanvasElement;
-  private newGameButton: HTMLButtonElement;
-  private backToMenuButton: HTMLButtonElement;
-  private boardMap: number[][];
-  private cursor: number[];
-  private players: Players;
-  private lockedCell: number[];
-  private difficultyLevel: number;
-  private idleMovesCounter: number;
-  private isComputerOn: boolean;
-  private isShowMovesOn: boolean;
-  private timer: number;
-  private isGameOver: boolean;
-  private isMoving: boolean;
+  public engine!: GameEngine;
+  public cellSize!: number;
+  public boardSize!: number;
+  public boardCanvas!: HTMLCanvasElement;
+  public itemCanvas!: HTMLCanvasElement;
+  public cursorCanvas!: HTMLCanvasElement;
+  public panelCanvas!: HTMLCanvasElement;
+  public newGameButton!: HTMLButtonElement;
+  public backToMenuButton!: HTMLButtonElement;
+  public cursor!: number[];
+  public isComputerOn!: boolean;
+  public isShowMovesOn!: boolean;
+  public timer!: number;
+  public isMoving!: boolean;
+  public resizeTimeout: number | null = null;
 
-  public images: {
+  public images!: {
     statueRed: ImageProps;
     statueBlue: ImageProps;
     shield: ImageProps;
+  };
+
+  public animations!: {
+    cursor: number | null;
+    timers: number | null;
+  };
+
+  // Game state is owned by the engine; the UI layer only reads it through these.
+  public get boardMap(): CellType[][] {
+    return this.engine.getState().boardMap;
   }
 
-  public animations: {
-    cursor: number;
-    timers: number;
-  };
+  public get players(): Players {
+    return this.engine.getState().players;
+  }
+
+  public get lockedCell(): number[] {
+    return this.engine.getState().lockedCell;
+  }
+
+  public get difficultyLevel(): number {
+    return this.engine.getState().difficultyLevel;
+  }
+
+  public get idleMovesCounter(): number {
+    return this.engine.getState().idleMovesCounter;
+  }
+
+  public get isGameOver(): boolean {
+    return this.engine.getState().isGameOver;
+  }
 
   public init(): void {
     const [
@@ -70,7 +98,13 @@ class Game extends PageComponent {
       'timer',
     ]);
 
-    this.appRoot = document.getElementById('root');
+    const root: HTMLElement | null = document.getElementById('root');
+
+    if (!root) {
+      throw new Error('Root element #root not found');
+    }
+
+    this.appRoot = root;
     this.appRoot.innerText = 'Loading...';
 
     this.cellSize = getCellSize(CELL_SIZE_VMIN);
@@ -96,22 +130,6 @@ class Game extends PageComponent {
       },
     };
 
-    this.boardMap = [...new Array(this.boardSize)].map((itemY: number[], index: number): number[] => {
-      const itemX: number[] = new Array(this.boardSize).fill(0);
-
-      // Always place initially four red statues in the top left corner of the game board
-      if (index === 0 || index === 1) {
-        itemX[0] = itemX[1] = MAP_ITEM_TYPES.red.statue;
-      }
-
-      // Always place initially four blue statues in the bottom right corner of the game board
-      if (index === this.boardSize - 2 || index === this.boardSize - 1) {
-        itemX[this.boardSize - 2] = itemX[this.boardSize - 1] = MAP_ITEM_TYPES.blue.statue;
-      }
-
-      return itemX;
-    });
-
     this.cursor = [];
 
     this.eventHandlers = [
@@ -130,36 +148,24 @@ class Game extends PageComponent {
         type: 'click',
         listener: onButtonClick.bind(this, Menu.bind(null)),
       },
+      {
+        target: window,
+        type: 'resize',
+        listener: handleResize.bind(this),
+      },
     ];
-
-    this.lockedCell = [];
-    this.difficultyLevel = storageDifficultyLevel ?? DIFFICULTY_EASY;
-    this.idleMovesCounter = 0;
 
     this.isComputerOn = storageIsComputerOn ?? true;
     this.isShowMovesOn = storageIsShowMovesOn ?? true;
     this.timer = (storageTimer ?? 0) * 60;
-    this.isGameOver = false;
     this.isMoving = false;
 
-    this.players = {
-      red: {
-        captured: 0,
-        beads: BEADS_COUNT,
-        active: storageFirstMove === 1,
-        move: 0,
-        lockedStatue: [],
-        timer: this.timer,
-      },
-      blue: {
-        captured: 0,
-        beads: BEADS_COUNT,
-        active: storageFirstMove === 2 || storageFirstMove === undefined,
-        move: 0,
-        lockedStatue: [],
-        timer: this.timer,
-      },
-    };
+    this.engine = new GameEngine({
+      boardSize: this.boardSize,
+      difficultyLevel: storageDifficultyLevel ?? DIFFICULTY_EASY,
+      firstMove: storageFirstMove === 1 ? 'red' : 'blue',
+      timer: this.timer,
+    });
 
     this.animations = {
       cursor: null,
@@ -182,6 +188,40 @@ class Game extends PageComponent {
   public render(): HTMLElement {
     return renderGameWindow.call(this);
   }
+
+  public beforeUnmount(): void {
+    if (this.resizeTimeout !== null) {
+      clearTimeout(this.resizeTimeout);
+      this.resizeTimeout = null;
+    }
+  }
+}
+
+function redrawBoard(this: Game): void {
+  sizeCanvases.call(this);
+  renderGrid.call(this);
+  renderMap.call(this);
+  renderPanel.call(this);
+
+  if (this.lockedCell.length > 0) {
+    renderShield.call(this);
+  }
+
+  if (this.cursor.length > 0 && this.isShowMovesOn) {
+    renderPossibleMoves.call(this, this.engine.getPossibleMoves(this.cursor[1], this.cursor[0]));
+  }
+}
+
+function handleResize(this: Game): void {
+  if (this.resizeTimeout !== null) {
+    clearTimeout(this.resizeTimeout);
+  }
+
+  this.resizeTimeout = window.setTimeout((): void => {
+    this.resizeTimeout = null;
+    this.cellSize = getCellSize(CELL_SIZE_VMIN);
+    redrawBoard.call(this);
+  }, 150);
 }
 
 export { Game };

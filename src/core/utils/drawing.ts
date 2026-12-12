@@ -1,6 +1,16 @@
 import { DrawOptions, DrawOptionsExtended, DrawImageOptions } from './types';
 import { ImageProps } from '../components/types';
 
+function getContext2d(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
+  const context: CanvasRenderingContext2D | null = canvas.getContext('2d');
+
+  if (!context) {
+    throw new Error('2D canvas context is not available');
+  }
+
+  return context;
+}
+
 function drawCircle(
   ctx: CanvasRenderingContext2D,
   dotX: number,
@@ -30,7 +40,7 @@ function drawSector(
 ): void {
   ctx.beginPath();
   ctx.moveTo(dotX, dotY);
-  ctx.arc(dotX, dotY, radius, options.startAngle, options.endAngle);
+  ctx.arc(dotX, dotY, radius, options.startAngle ?? 0, options.endAngle ?? 0);
   ctx.lineTo(dotX, dotY);
   ctx.closePath();
 
@@ -56,7 +66,7 @@ function drawArc(
   options: DrawOptionsExtended = {},
 ): void {
   ctx.beginPath();
-  ctx.arc(cx, cy, radius, options.startAngle, options.endAngle);
+  ctx.arc(cx, cy, radius, options.startAngle ?? 0, options.endAngle ?? Math.PI * 2);
 
   if (options.fillColor) {
     ctx.fillStyle = options.fillColor;
@@ -84,8 +94,8 @@ function drawLineToAngle(
   const x2 = x1 + length * Math.cos(a);
   const y2 = y1 + length * Math.sin(a);
 
-  ctx.strokeStyle = options.edgingColor;
-  ctx.lineWidth = options.edgingWidth;
+  ctx.strokeStyle = options.edgingColor || 'rgba(0, 0, 0, 0)';
+  ctx.lineWidth = options.edgingWidth || 1;
 
   ctx.beginPath();
   ctx.moveTo(x1, y1);
@@ -211,7 +221,7 @@ function drawImage(
   }
 
   ctx.drawImage(
-    image && image.loaded ? image.element : new Image(),
+    image && image.loaded && image.element ? image.element : new Image(),
     left,
     top,
     imageWidth,
@@ -220,6 +230,7 @@ function drawImage(
 }
 
 export {
+  getContext2d,
   drawCircle,
   drawSector,
   drawArc,

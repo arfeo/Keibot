@@ -1,19 +1,17 @@
-import { MAP_ITEM_TYPES } from '../../../constants/game';
-
-import { drawCircle, drawImage } from '../../../core/utils/drawing';
+import { drawCircle, drawImage, getContext2d } from '../../../core/utils/drawing';
 import { renderMapItem } from './map';
 import { renderGameOver } from './gameOver';
 import { renderPanel } from './panel';
 import { animateItemFade } from '../animations';
-import { applyMove } from '../actions';
 import { clearCanvas } from '../helpers';
 
-import { ApplyMoveResult } from '../types';
+import type { Game } from '../index';
+import { CellType } from '../types';
 
-async function renderMove(itemX: number, itemY: number, cellX: number, cellY: number): Promise<void> {
-  const itemType: number = this.boardMap[itemY] ? this.boardMap[itemY][itemX] : 0;
+async function renderMove(this: Game, itemX: number, itemY: number, cellX: number, cellY: number): Promise<void> {
+  const itemType: CellType = this.boardMap[itemY] ? this.boardMap[itemY][itemX] : CellType.Empty;
 
-  if (itemType !== MAP_ITEM_TYPES.red.statue && itemType !== MAP_ITEM_TYPES.blue.statue) {
+  if (itemType !== CellType.RedStatue && itemType !== CellType.BlueStatue) {
     return;
   }
 
@@ -24,30 +22,25 @@ async function renderMove(itemX: number, itemY: number, cellX: number, cellY: nu
 
   await animateItemFade.call(this, itemX, itemY, 'out');
 
-  const moveResult: ApplyMoveResult = applyMove({
-    boardMap: this.boardMap,
-    lockedCell: this.lockedCell,
-    players: this.players,
-    idleMovesCounter: this.idleMovesCounter,
-    isGameOver: this.isGameOver,
-    difficultyLevel: this.difficultyLevel,
-  }, itemX, itemY, cellX, cellY, this.difficultyLevel);
+  // Capture the previously locked cell before the move updates the engine state
+  const previousLockedCell: number[] = this.lockedCell;
 
-  const [beadsCoordinates, gameState]: ApplyMoveResult = moveResult;
+  const moveResult = this.engine.makeMove(itemX, itemY, cellX, cellY);
 
-  this.boardMap = gameState.boardMap;
-  this.players = gameState.players;
-  this.idleMovesCounter = gameState.idleMovesCounter;
-  this.isGameOver = gameState.isGameOver;
+  if (!moveResult) {
+    this.isMoving = false;
+
+    return;
+  }
+
+  const [beadsCoordinates] = moveResult;
 
   await animateItemFade.call(this, cellX, cellY, 'in');
 
   // Redraw previously locked statue, removing the shield icon from it
-  if (this.lockedCell.length > 0) {
-    renderMapItem.call(this, this.lockedCell[1], this.lockedCell[0]);
+  if (previousLockedCell.length > 0) {
+    renderMapItem.call(this, previousLockedCell[1], previousLockedCell[0]);
   }
-
-  this.lockedCell = gameState.lockedCell;
 
   // Since we move a statue, it should be locked without any doubt
   renderShield.call(this);
@@ -64,12 +57,10 @@ async function renderMove(itemX: number, itemY: number, cellX: number, cellY: nu
   } else {
     renderGameOver.call(this, itemType);
   }
-
-  return Promise.resolve();
 }
 
-function renderShield(): void {
-  const ctx: CanvasRenderingContext2D = this.itemCanvas.getContext('2d');
+function renderShield(this: Game): void {
+  const ctx: CanvasRenderingContext2D = getContext2d(this.itemCanvas);
 
   drawImage(
     ctx,
@@ -81,12 +72,12 @@ function renderShield(): void {
   );
 }
 
-function renderPossibleMoves(moves: number[][]): void {
+function renderPossibleMoves(this: Game, moves: number[][] | undefined): void {
   if (!Array.isArray(moves) || moves.length === 0) {
     return;
   }
 
-  const ctx: CanvasRenderingContext2D = this.cursorCanvas.getContext('2d');
+  const ctx: CanvasRenderingContext2D = getContext2d(this.cursorCanvas);
 
   moves.forEach((move: number[]) => {
     const posX: number = this.cellSize * move[1] + this.cellSize / 2;
@@ -109,4 +100,5 @@ function renderPossibleMoves(moves: number[][]): void {
 export {
   renderMove,
   renderPossibleMoves,
+  renderShield,
 };
